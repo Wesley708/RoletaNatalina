@@ -187,6 +187,11 @@ export const ELF_GAMEPLAY_TIPS: Array<{ icon: string; title: string; text: strin
     text: 'Aperte a tecla F (ou o ícone do globo no topo) para chacoalhar o globo de neve! A aurora boreal vai dançar com cores vibrantes e flocos mágicos!',
   },
   {
+    icon: '⛄',
+    title: 'Piadas & Curiosidades na Vila',
+    text: 'Sabia que os bonecos de neve contam piadas natalinas e as corujas nos telhados contam curiosidades? Mire neles e aperte o Botão Direito!',
+  },
+  {
     icon: '🥕',
     title: 'Cenouras para as Renas',
     text: 'Mire na cesta de cenouras ao lado do trenó e aperte o Botão Direito para pegar uma cenoura. Depois, mire em uma rena para alimentá-la!',
@@ -213,8 +218,13 @@ export const ELF_GAMEPLAY_TIPS: Array<{ icon: string; title: string; text: strin
   },
   {
     icon: '🦉',
-    title: 'Corujas-das-Neves',
-    text: 'Olhe nos telhados das cabanas de madeira! As corujas-das-neves observam a vila. Se você jogar uma bola de neve perto delas, elas voam graciosamente.',
+    title: 'Corujas Contam Curiosidades',
+    text: 'Olhe nos telhados das cabanas e nos postes! As corujas-das-neves contam curiosidades incríveis de Natal quando você interage com o Botão Direito!',
+  },
+  {
+    icon: '⛄',
+    title: 'Bonecos Contam Piadas',
+    text: 'Converse com os bonecos de neve espalhados pela praça e pelas cabanas! Mire neles e use o Botão Direito para ouvir piadas de Natal!',
   },
   {
     icon: '🎪',
@@ -235,6 +245,92 @@ export const ELF_GAMEPLAY_TIPS: Array<{ icon: string; title: string; text: strin
     icon: '🧣',
     title: 'Exploração & Lareira',
     text: 'Siga a estrada de tijolos e pedras até a fogueira central para ver duendes assando guloseimas e contando histórias de Natal!',
+  },
+];
+
+export const OWL_CHRISTMAS_TRIVIA: Array<{ icon: string; title: string; text: string }> = [
+  {
+    icon: '🦉',
+    title: 'Pinheiros de Natal',
+    text: 'Você sabia? As primeiras árvores de Natal decoradas surgiram na Alemanha no século XVI, enfeitadas com maçãs, nozes e velas!',
+  },
+  {
+    icon: '🦉',
+    title: 'Jingle Bells no Espaço',
+    text: 'Curiosidade cósmica: em 1965, "Jingle Bells" foi a primeira música tocada no espaço sideral pelos astronautas da missão Gemini 6!',
+  },
+  {
+    icon: '🦉',
+    title: 'Código Postal do Noel',
+    text: 'No Canadá, milhões de cartinhas chegam todo ano ao código postal oficial do Papai Noel: H0H 0H0! Os correios respondem todas!',
+  },
+  {
+    icon: '🦉',
+    title: 'Coruja-das-Neves',
+    text: 'Nós corujas árticas temos penas até nos dedos dos pés para nos aquecer e podemos girar a cabeça até 270 graus sem mover o corpo!',
+  },
+  {
+    icon: '🦉',
+    title: 'A Maior Árvore Flutuante',
+    text: 'Sabia que a maior árvore de Natal flutuante do mundo já registrada foi montada no Brasil, na Lagoa Rodrigo de Freitas, no Rio?',
+  },
+  {
+    icon: '🦉',
+    title: 'Meias na Lareira',
+    text: 'A tradição de pendurar meias na lareira vem da lenda de São Nicolau, que deixou moedas de ouro caindo direto dentro delas à noite!',
+  },
+  {
+    icon: '🦉',
+    title: 'Cartões de Natal',
+    text: 'O primeiro cartão de Natal impresso da história foi criado em Londres, em 1843, por Sir Henry Cole — e hoje existem bilhões pelo mundo!',
+  },
+  {
+    icon: '🦉',
+    title: 'As Renas e o Nariz Vermelho',
+    text: 'O famoso Rudolph, a rena do nariz vermelho, nasceu em 1939 em um livrinho ilustrado criado por Robert L. May para alegrar crianças!',
+  },
+];
+
+export const SNOWMAN_CHRISTMAS_JOKES: Array<{ icon: string; title: string; text: string }> = [
+  {
+    icon: '⛄',
+    title: 'Piada Gelada #1',
+    text: 'Por que o boneco de neve sempre olha a previsão do tempo? Porque ele morre de medo de virar piscina antes da ceia de Natal!',
+  },
+  {
+    icon: '⛄',
+    title: 'Piada Gelada #2',
+    text: 'Qual é o único prato que o boneco de neve recusa na ceia de Natal? Não é o arroz com passas — é sopa bem quentinha!',
+  },
+  {
+    icon: '⛄',
+    title: 'Piada Gelada #3',
+    text: 'O que um boneco de neve falou pro outro depois de uma briga? "Para de me dar um gelo, eu já tô congelado o suficiente!"',
+  },
+  {
+    icon: '⛄',
+    title: 'Piada Gelada #4',
+    text: 'Por que o boneco de neve entrou no congelador na véspera de Natal? Pra tirar um cochilo sem derreter antes de abrir os presentes!',
+  },
+  {
+    icon: '⛄',
+    title: 'Piada Gelada #5',
+    text: 'Qual é o super-herói favorito dos bonecos de neve? O Homem-Gelo, porque o Tocha Humana ninguém convida para a ceia!',
+  },
+  {
+    icon: '⛄',
+    title: 'Piada Gelada #6',
+    text: 'O que o boneco de neve gritou quando viu o coelhinho perto dele? "Ei! Tira o olho do meu nariz de cenoura!"',
+  },
+  {
+    icon: '⛄',
+    title: 'Piada Gelada #7',
+    text: 'Por que a rena do nariz vermelho nunca se perde na nevasca? Porque ela já vem de fábrica com farol de neblina ligado!',
+  },
+  {
+    icon: '⛄',
+    title: 'Piada Gelada #8',
+    text: 'O que o Papai Noel faz quando a chaminé está entupida de neve? Ele toca a campainha e entrega o presente pelo Noel-ex!',
   },
 ];
 
@@ -266,6 +362,9 @@ export interface ReindeerPromptInfo {
   petAnimalKind: 'fox' | 'bunny' | null;
   petAnimalLabel: string | null;
   aimedElf: boolean;
+  aimedOwl: boolean;
+  aimedSnowman: boolean;
+  hoverHint: string | null;
   feedToast: string | null;
 }
 
@@ -2354,73 +2453,6 @@ export const RoletaViewport = forwardRef<RoletaViewportHandle, RoletaViewportPro
         owlGroupToActor.set(owl.group, actor);
       }
 
-      const CHRISTMAS_TRIVIA_LIST = [
-        'Curiosidade: As tradicionais árvores de Natal de pinheiro começaram a ser decoradas na Alemanha no século XVI!',
-        'Curiosidade: O Papai Noel tem diferentes nomes pelo mundo, como Father Christmas no Reino Unido e Père Noël na França!',
-        'Curiosidade: A música Jingle Bells foi originalmente escrita em 1857 e se chamava One Horse Open Sleigh!',
-        'Curiosidade: As renas do Papai Noel têm nomes inspirados em características mágicas, como Rudolph, Dasher e Dancer!',
-        'Curiosidade: O hábito de pendurar meias na lareira vem da lenda de São Nicolau deixando moedas de ouro para ajudar uma família.',
-        'Curiosidade: A maior árvore de Natal flutuante do mundo foi construída na Lagoa Rodrigo de Freitas, no Rio de Janeiro!',
-        'Curiosidade: Na Islândia, a lenda diz que o Gato de Yule (Jólakötturinn) assusta quem não ganha roupas novas no Natal!',
-        'Curiosidade: A tradição de enviar cartões de Natal começou na Inglaterra em 1843 por Sir Henry Cole!',
-        'Curiosidade: O Papai Noel recebe milhões de cartas todos os anos enviadas para o código postal H0H 0H0 no Canadá!',
-        'Curiosidade: A famosa coruja nevada vive nas tundras árticas e pode virar a cabeça em até 270 graus!'
-      ];
-
-      const CHRISTMAS_JOKES_LIST = [
-        'Piada: O que o Papai Noel disse para o espelho? - Ho, ho, ho, que belo visual!',
-        'Piada: Qual é a comida favorita do boneco de neve? - Gelo-tina com flocos de neve!',
-        'Piada: Por que o boneco de neve estava cheirando as cenouras? - Porque ele queria ver se a cenoura tinha cheiro de nariz!',
-        'Piada: O que o Papai Noel usa quando está sem bateria? - Pilhas alcalinas do Polo Norte!',
-        'Piada: Por que o Papai Noel nunca fica doente no inverno? - Porque ele tem anticorpos congelados!',
-        'Piada: Qual é o carro oficial do Papai Noel? - O Rena-ault!',
-        'Piada: O que o duende disse para a árvore de Natal? - Você está com um visual pontiagudo hoje!',
-        'Piada: Por que o boneco de neve foi ao médico? - Porque estava se sentindo derretido!',
-        'Piada: O que a rena disse para a outra? - Olha, está chovendo neve de novo!',
-        'Piada: Por que o boneco de neve adora o Natal? - Porque é a época em que todos dão presentes frios e quentes ao mesmo tempo!'
-      ];
-
-      let owlTriviaIndex = 0;
-      let snowmanJokeIndex = 0;
-
-      const triggerOwlTrivia = (owl: AnimatedActor): boolean => {
-        if (owl.kind !== 'owl') return false;
-        owl.wanderState = 'idle';
-        owl.extraBounce = 0.85;
-        const trivia = CHRISTMAS_TRIVIA_LIST[owlTriviaIndex % CHRISTMAS_TRIVIA_LIST.length];
-        owlTriviaIndex++;
-
-        spawnReindeerHappySparkles(
-          owl.group.position.x,
-          owl.group.position.y + 0.75,
-          owl.group.position.z,
-          10
-        );
-        roletaAudio.unlock();
-        roletaAudio.playOwlSound?.(0, 0.9);
-
-        setFeedToastMessage('🦉 ' + trivia, 5.2);
-        return true;
-      };
-
-      const triggerSnowmanJoke = (snowman: AnimatedActor): boolean => {
-        if (snowman.kind !== 'snowman') return false;
-        snowman.extraBounce = 0.85;
-        const joke = CHRISTMAS_JOKES_LIST[snowmanJokeIndex % CHRISTMAS_JOKES_LIST.length];
-        snowmanJokeIndex++;
-
-        spawnReindeerHappySparkles(
-          snowman.group.position.x,
-          snowman.group.position.y + 1.2,
-          snowman.group.position.z,
-          10
-        );
-        roletaAudio.unlock();
-
-        setFeedToastMessage('⛄ ' + joke, 5.2);
-        return true;
-      };
-
       // Spatial 3D proximity creature audio helpers (distance-attenuated & stereo-panned to camera)
       const _audioFwd = new THREE.Vector3();
       const actorSoundTimers = animatedActors.map(
@@ -3372,30 +3404,43 @@ uniform float uWhipZ;`
 
         // Header text (Icon + Title) - Comic style
         ctx.fillStyle = '#1e293b';
-        ctx.font = '900 24px "Comic Sans MS", "Arial Black", sans-serif';
+        ctx.font = '900 23px "Comic Sans MS", "Arial Black", sans-serif';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
-        ctx.fillText(icon + '  ' + title, 44, 38);
+        ctx.fillText(icon + '  ' + title, 40, 36);
 
-        // Body text (Wrapped lines) - Comic style
-        ctx.fillStyle = '#0f172a';
-        ctx.font = '700 18px "Comic Sans MS", "Arial", sans-serif';
-        const words = text.split(' ');
-        let line = '';
-        let lineY = 84;
-        const maxWidth = 424;
-        for (let n = 0; n < words.length; n++) {
-          const testLine = line + words[n] + ' ';
-          const metrics = ctx.measureText(testLine);
-          if (metrics.width > maxWidth && n > 0) {
-            ctx.fillText(line, 44, lineY);
-            line = words[n] + ' ';
-            lineY += 26;
-          } else {
-            line = testLine;
+        // Body text (Adaptive line wrapping so 3-5 lines always fit cleanly inside the bubble)
+        const wrapText = (fontPx: number) => {
+          ctx.font = `700 ${fontPx}px "Comic Sans MS", "Arial", sans-serif`;
+          const words = text.split(' ');
+          const lines: string[] = [];
+          let line = '';
+          const maxWidth = 432;
+          for (let n = 0; n < words.length; n++) {
+            const testLine = line + words[n] + ' ';
+            if (ctx.measureText(testLine).width > maxWidth && line.length > 0) {
+              lines.push(line.trimEnd());
+              line = words[n] + ' ';
+            } else {
+              line = testLine;
+            }
           }
+          if (line.trim().length > 0) lines.push(line.trimEnd());
+          return lines;
+        };
+
+        let lines = wrapText(18);
+        let lineHeight = 25;
+        let lineY = 78;
+        if (lines.length > 4) {
+          lines = wrapText(16);
+          lineHeight = 21;
+          lineY = 74;
         }
-        ctx.fillText(line, 44, lineY);
+        ctx.fillStyle = '#0f172a';
+        for (let i = 0; i < Math.min(5, lines.length); i++) {
+          ctx.fillText(lines[i], 40, lineY + i * lineHeight);
+        }
         tipTexture.needsUpdate = true;
       };
 
@@ -3809,6 +3854,10 @@ uniform float uWhipZ;`
       };
 
       let lastPromptAimedElf = false;
+      let lastPromptAimedOwl = false;
+      let lastPromptAimedSnowman = false;
+      let lastPromptHoverHint: string | null = null;
+      let unlockedHoverHint: string | null = null;
 
       const emitReindeerPrompt = (
         nearbyName: string | null,
@@ -3821,6 +3870,9 @@ uniform float uWhipZ;`
         petAnimalKind: 'fox' | 'bunny' | null,
         petAnimalLabel: string | null,
         aimedElf: boolean,
+        aimedOwl: boolean,
+        aimedSnowman: boolean,
+        hoverHint: string | null,
         feedToast: string | null
       ) => {
         if (
@@ -3834,6 +3886,9 @@ uniform float uWhipZ;`
           petAnimalKind === lastPromptPetKind &&
           petAnimalLabel === lastPromptPetLabel &&
           aimedElf === lastPromptAimedElf &&
+          aimedOwl === lastPromptAimedOwl &&
+          aimedSnowman === lastPromptAimedSnowman &&
+          hoverHint === lastPromptHoverHint &&
           feedToast === lastPromptFeedToast
         ) {
           return;
@@ -3848,6 +3903,9 @@ uniform float uWhipZ;`
         lastPromptPetKind = petAnimalKind;
         lastPromptPetLabel = petAnimalLabel;
         lastPromptAimedElf = aimedElf;
+        lastPromptAimedOwl = aimedOwl;
+        lastPromptAimedSnowman = aimedSnowman;
+        lastPromptHoverHint = hoverHint;
         lastPromptFeedToast = feedToast;
         onReindeerPromptChangeRef.current?.({
           nearbyName,
@@ -3860,6 +3918,9 @@ uniform float uWhipZ;`
           petAnimalKind,
           petAnimalLabel,
           aimedElf,
+          aimedOwl,
+          aimedSnowman,
+          hoverHint,
           feedToast,
         });
       };
@@ -3952,7 +4013,7 @@ uniform float uWhipZ;`
       const findAimedOwl = (
         aimNdcX = 0,
         aimNdcY = 0,
-        maxDist = 4.2
+        maxDist = 6.2
       ): { owl: AnimatedActor | null; distance: number } => {
         _pointer.set(aimNdcX, aimNdcY);
         _raycaster.setFromCamera(_pointer, camera);
@@ -3969,7 +4030,7 @@ uniform float uWhipZ;`
       const findAimedSnowman = (
         aimNdcX = 0,
         aimNdcY = 0,
-        maxDist = 4.2
+        maxDist = 4.6
       ): { snowman: AnimatedActor | null; distance: number } => {
         _pointer.set(aimNdcX, aimNdcY);
         _raycaster.setFromCamera(_pointer, camera);
@@ -3984,7 +4045,9 @@ uniform float uWhipZ;`
       };
 
       let elfTipIndex = 0;
-      let activeTipElf: AnimatedActor | null = null;
+      let owlTriviaIndex = 0;
+      let snowmanJokeIndex = 0;
+      let activeTipActor: AnimatedActor | null = null;
       let activeTipTimer = 0;
 
       const triggerElfGameplayTip = (elf: AnimatedActor): boolean => {
@@ -4018,8 +4081,8 @@ uniform float uWhipZ;`
         const tip = ELF_GAMEPLAY_TIPS[elfTipIndex % ELF_GAMEPLAY_TIPS.length];
         elfTipIndex++;
 
-        activeTipElf = elf;
-        activeTipTimer = 8.5;
+        activeTipActor = elf;
+        activeTipTimer = 11.1;
         renderTipCanvas(tip.icon, tip.title, tip.text);
         tipBubbleMesh.visible = true;
 
@@ -4034,8 +4097,91 @@ uniform float uWhipZ;`
         return true;
       };
 
+      const triggerOwlTrivia = (owl: AnimatedActor): boolean => {
+        if (owl.kind !== 'owl') return false;
+        owl.owlAlertTimer = 2.2;
+        owl.extraBounce = 0.85;
+
+        camera.getWorldPosition(_petCamLocal);
+        dioramaGroup.worldToLocal(_petCamLocal);
+        const dx = _petCamLocal.x - owl.group.position.x;
+        const dz = _petCamLocal.z - owl.group.position.z;
+        const desiredWorldYaw = Math.atan2(dx, dz);
+        let relYaw = desiredWorldYaw - (owl.baseRotY ?? owl.group.rotation.y);
+        while (relYaw > Math.PI) relYaw -= Math.PI * 2;
+        while (relYaw < -Math.PI) relYaw += Math.PI * 2;
+        owl.owlTargetHeadYaw = THREE.MathUtils.clamp(relYaw, -1.6, 1.6);
+        owl.owlTargetHeadPitch = -0.14;
+        owl.owlTargetHeadRoll = 0.12;
+        owl.owlIdleBehavior = 'tilt';
+        owl.owlIdleTimer = 3.2;
+        owl.owlIdleDuration = 3.2;
+
+        roletaAudio.unlock();
+        const sp = computeSpatialActorAudio(owl, 2.0, 12.0) ?? { pan: 0, vol: 0.9 };
+        roletaAudio.playOwlSound(sp.pan, sp.vol, 'hoot');
+
+        spawnReindeerHappySparkles(
+          owl.group.position.x,
+          owl.group.position.y + 0.65,
+          owl.group.position.z,
+          isLow ? 8 : 12
+        );
+
+        const trivia = OWL_CHRISTMAS_TRIVIA[owlTriviaIndex % OWL_CHRISTMAS_TRIVIA.length];
+        owlTriviaIndex++;
+
+        activeTipActor = owl;
+        activeTipTimer = 11.7;
+        renderTipCanvas(trivia.icon, trivia.title, trivia.text);
+        tipBubbleMesh.visible = true;
+
+        onElfTipShowRef.current?.({
+          id: 1000 + owlTriviaIndex,
+          icon: trivia.icon,
+          title: trivia.title,
+          text: trivia.text,
+        });
+
+        return true;
+      };
+
+      const triggerSnowmanJoke = (snowman: AnimatedActor): boolean => {
+        if (snowman.kind !== 'snowman') return false;
+        snowman.extraBounce = 0.95;
+
+        roletaAudio.unlock();
+        const sp = computeSpatialActorAudio(snowman, 1.8, 10.5) ?? { pan: 0, vol: 0.92 };
+        roletaAudio.playElfMurmur(sp.pan, sp.vol * 0.88, 0.72, 'chuckle');
+        roletaAudio.playMagicalSparkle(sp.pan, sp.vol * 0.85);
+
+        spawnReindeerHappySparkles(
+          snowman.group.position.x,
+          snowman.group.position.y + 1.6 * snowman.group.scale.y,
+          snowman.group.position.z,
+          isLow ? 8 : 14
+        );
+
+        const joke = SNOWMAN_CHRISTMAS_JOKES[snowmanJokeIndex % SNOWMAN_CHRISTMAS_JOKES.length];
+        snowmanJokeIndex++;
+
+        activeTipActor = snowman;
+        activeTipTimer = 11.7;
+        renderTipCanvas(joke.icon, joke.title, joke.text);
+        tipBubbleMesh.visible = true;
+
+        onElfTipShowRef.current?.({
+          id: 2000 + snowmanJokeIndex,
+          icon: joke.icon,
+          title: joke.title,
+          text: joke.text,
+        });
+
+        return true;
+      };
+
       const dismissElfTip = () => {
-        activeTipElf = null;
+        activeTipActor = null;
         activeTipTimer = 0;
         tipBubbleMesh.visible = false;
         onElfTipShowRef.current?.(null);
@@ -4201,8 +4347,8 @@ uniform float uWhipZ;`
         const { deer: aimedDeer, distance: aimedDeerDist } = findAimedReindeer(aimNdcX, aimNdcY, 4.5);
         const { animal: aimedPet, distance: aimedPetDist } = findAimedPettableAnimal(aimNdcX, aimNdcY, 3.7);
         const { elf: aimedElf, distance: aimedElfDist } = findAimedElf(aimNdcX, aimNdcY, 4.2);
-        const { owl: aimedOwl, distance: aimedOwlDist } = findAimedOwl(aimNdcX, aimNdcY, 4.2);
-        const { snowman: aimedSnowman, distance: aimedSnowmanDist } = findAimedSnowman(aimNdcX, aimNdcY, 4.2);
+        const { owl: aimedOwl, distance: aimedOwlDist } = findAimedOwl(aimNdcX, aimNdcY, 6.2);
+        const { snowman: aimedSnowman, distance: aimedSnowmanDist } = findAimedSnowman(aimNdcX, aimNdcY, 4.6);
         const isLookingStation = isPlayerLookingAtCarrotStation(aimNdcX, aimNdcY);
 
         _pointer.set(aimNdcX, aimNdcY);
@@ -4363,6 +4509,39 @@ uniform float uWhipZ;`
         }
       };
 
+      const makeCustomCursor = (strokeHex: string, innerSvg: string) => {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13.5" fill="#090d16" fill-opacity="0.78" stroke="${strokeHex}" stroke-width="2" stroke-dasharray="4 2"/>${innerSvg}</svg>`;
+        return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 16 16, pointer`;
+      };
+      const OWL_HOVER_CURSOR = makeCustomCursor(
+        '#fbbf24',
+        '<path d="M10 11.5h12a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-4.5L14 23.5v-3H10a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z" fill="#fef3c7" stroke="#090d16" stroke-width="1.3"/><circle cx="13" cy="16" r="1.2" fill="#d97706"/><circle cx="16" cy="16" r="1.2" fill="#d97706"/><circle cx="19" cy="16" r="1.2" fill="#d97706"/>'
+      );
+      const SNOWMAN_HOVER_CURSOR = makeCustomCursor(
+        '#67e8f9',
+        '<path d="M10 11.5h12a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-4.5L14 23.5v-3H10a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z" fill="#ecfeff" stroke="#090d16" stroke-width="1.3"/><circle cx="13" cy="16" r="1.2" fill="#0891b2"/><circle cx="16" cy="16" r="1.2" fill="#0891b2"/><circle cx="19" cy="16" r="1.2" fill="#0891b2"/>'
+      );
+      const ELF_HOVER_CURSOR = makeCustomCursor(
+        '#38bdf8',
+        '<path d="M10 11.5h12a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-4.5L14 23.5v-3H10a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z" fill="#e0f2fe" stroke="#090d16" stroke-width="1.3"/><circle cx="13" cy="16" r="1.2" fill="#0284c7"/><circle cx="16" cy="16" r="1.2" fill="#0284c7"/><circle cx="19" cy="16" r="1.2" fill="#0284c7"/>'
+      );
+      const CARROT_HAND_CURSOR = makeCustomCursor(
+        '#f97316',
+        '<path d="M18 9l3 3-8 8c-1.5 1.5-3.5.5-2.5-1.5L18 9z" fill="#fb923c" stroke="#090d16" stroke-width="1.2"/><path d="M19 8l3-1M21 10l2-1" stroke="#4ade80" stroke-width="2" stroke-linecap="round"/><path d="M9.5 19c1.5-1.8 3.8-1.5 4.8.2.8 1.4-.2 3.3-2 3.8l-3.3.5.5-4.5z" fill="#fde68a" stroke="#090d16" stroke-width="1.2"/>'
+      );
+      const REINDEER_CARROT_CURSOR = makeCustomCursor(
+        '#fb923c',
+        '<path d="M11 10l-1.5-3M11 10l2-2M17 10l1.5-3M17 10l-2-2" stroke="#fef3c7" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="14" cy="16" rx="4.5" ry="4" fill="#d97706" stroke="#090d16" stroke-width="1.2"/><path d="M19 16l5-2-3 5-2-3z" fill="#fb923c" stroke="#090d16" stroke-width="1.1"/><path d="M23 13.5l2-1" stroke="#4ade80" stroke-width="1.8" stroke-linecap="round"/>'
+      );
+      const REINDEER_MOUNT_CURSOR = makeCustomCursor(
+        '#10b981',
+        '<path d="M12 10l-2-3.5M12 10l2-2M20 10l2-3.5M20 10l-2-2" stroke="#fef3c7" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="16" cy="15.5" rx="4.8" ry="4" fill="#d97706" stroke="#090d16" stroke-width="1.2"/><path d="M13 22l3-2.8 3 2.8" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
+      );
+      const PET_HAND_CURSOR = makeCustomCursor(
+        '#ec4899',
+        '<path d="M16 22.5s-5.2-3.3-5.2-6.8a3 3 0 0 1 5.2-2 3 3 0 0 1 5.2 2c0 3.5-5.2 6.8-5.2 6.8z" fill="#f43f5e" stroke="#090d16" stroke-width="1.3"/>'
+      );
+
       const onPointerMove = (e: PointerEvent) => {
         const rect = renderer.domElement.getBoundingClientRect();
         if (rect.width > 0 && rect.height > 0) {
@@ -4373,6 +4552,7 @@ uniform float uWhipZ;`
           renderer.domElement.style.cursor = domeTransition.active ? 'default' : '';
           isDraggingLook = false;
           isDragShaking = false;
+          unlockedHoverHint = null;
           return;
         }
 
@@ -4382,6 +4562,7 @@ uniform float uWhipZ;`
           if (isLocked) {
             firstPerson.applyLookDelta(e.movementX * sens, e.movementY * sens);
             renderer.domElement.style.cursor = isScreenRevealOpen() ? 'pointer' : 'crosshair';
+            unlockedHoverHint = null;
           } else if (
             e.pointerType === 'touch' &&
             isDraggingLook &&
@@ -4392,9 +4573,66 @@ uniform float uWhipZ;`
             lastDragPos = { x: e.clientX, y: e.clientY };
             firstPerson.applyLookDelta(dx * 1.65 * sens, dy * 1.65 * sens);
             renderer.domElement.style.cursor = 'default';
+            unlockedHoverHint = null;
           } else {
-            // Unlocked desktop mouse: DO NOT rotate screen; keep standard cursor
-            renderer.domElement.style.cursor = isScreenRevealOpen() ? 'pointer' : 'default';
+            if (isScreenRevealOpen()) {
+              renderer.domElement.style.cursor = 'pointer';
+              unlockedHoverHint = null;
+            } else if (firstPerson.isMounted()) {
+              renderer.domElement.style.cursor = 'pointer';
+              unlockedHoverHint = 'Descer da Rena';
+            } else {
+              const now = performance.now();
+              if (now - lastHoverCheck >= 85) {
+                lastHoverCheck = now;
+                const { owl: hoverOwl, distance: dOwl } = findAimedOwl(pointerNdcX, pointerNdcY, 6.2);
+                const { snowman: hoverSnowman, distance: dSnow } = findAimedSnowman(pointerNdcX, pointerNdcY, 4.6);
+                const { elf: hoverElf, distance: dElf } = findAimedElf(pointerNdcX, pointerNdcY, 4.2);
+                const { animal: hoverPet, distance: dPet } = findAimedPettableAnimal(pointerNdcX, pointerNdcY, 3.7);
+                const { deer: hoverDeer, distance: dDeer } = findAimedReindeer(pointerNdcX, pointerNdcY, 4.5);
+                let dStation = Infinity;
+                if (!firstPerson.hasCarrot()) {
+                  _pointer.set(pointerNdcX, pointerNdcY);
+                  _raycaster.setFromCamera(_pointer, camera);
+                  const stHits = _raycaster.intersectObjects(hitchStation.pickTargets, true);
+                  if (stHits.length > 0 && stHits[0].distance <= 4.6) {
+                    dStation = stHits[0].distance;
+                  }
+                }
+                const minD = Math.min(dOwl, dSnow, dElf, dPet, dDeer, dStation);
+                if (!isFinite(minD)) {
+                  renderer.domElement.style.cursor = 'default';
+                  unlockedHoverHint = null;
+                } else if (hoverOwl && dOwl === minD) {
+                  renderer.domElement.style.cursor = OWL_HOVER_CURSOR;
+                  unlockedHoverHint = 'Curiosidade de Natal';
+                } else if (hoverSnowman && dSnow === minD) {
+                  renderer.domElement.style.cursor = SNOWMAN_HOVER_CURSOR;
+                  unlockedHoverHint = 'Piada de Natal';
+                } else if (hoverElf && dElf === minD) {
+                  renderer.domElement.style.cursor = ELF_HOVER_CURSOR;
+                  unlockedHoverHint = 'Dica do Duende';
+                } else if (dStation === minD) {
+                  renderer.domElement.style.cursor = CARROT_HAND_CURSOR;
+                  unlockedHoverHint = 'Pegar Cenoura';
+                } else if (hoverDeer && dDeer === minD) {
+                  if (firstPerson.hasCarrot()) {
+                    renderer.domElement.style.cursor = REINDEER_CARROT_CURSOR;
+                    unlockedHoverHint = `Dar Cenoura para ${hoverDeer.deerName ?? 'Rena'}`;
+                  } else {
+                    renderer.domElement.style.cursor = REINDEER_MOUNT_CURSOR;
+                    unlockedHoverHint = `Montar em ${hoverDeer.deerName ?? 'Rena'}`;
+                  }
+                } else if (hoverPet && dPet === minD) {
+                  renderer.domElement.style.cursor = PET_HAND_CURSOR;
+                  unlockedHoverHint =
+                    hoverPet.kind === 'fox' ? 'Fazer Carinho na Raposa' : 'Fazer Carinho no Coelho';
+                } else {
+                  renderer.domElement.style.cursor = 'pointer';
+                  unlockedHoverHint = null;
+                }
+              }
+            }
           }
           return;
         }
@@ -5060,15 +5298,21 @@ uniform float uWhipZ;`
         }
 
         // Update 3D flat billboard speech bubble position and orientation toward camera
-        if (activeTipElf && activeTipTimer > 0) {
+        if (activeTipActor && activeTipTimer > 0) {
           activeTipTimer -= dt;
           if (activeTipTimer <= 0) {
             dismissElfTip();
           } else {
+            const bubbleOffsetY =
+              activeTipActor.kind === 'owl'
+                ? 1.18
+                : activeTipActor.kind === 'snowman'
+                  ? 2.95 * activeTipActor.group.scale.y
+                  : 2.15;
             tipBubbleMesh.position.set(
-              activeTipElf.group.position.x,
-              activeTipElf.group.position.y + 2.15,
-              activeTipElf.group.position.z
+              activeTipActor.group.position.x,
+              activeTipActor.group.position.y + bubbleOffsetY,
+              activeTipActor.group.position.z
             );
             tipBubbleMesh.lookAt(camera.position);
           }
@@ -7087,7 +7331,15 @@ uniform float uWhipZ;`
               actor.rightEar.rotation.z = -1.02 - earBase - earFlick * 0.22 - Math.sin(totalElapsed * 12) * 0.2 * shakeEnv;
             }
           } else if (actor.kind === 'snowman') {
-            actor.group.rotation.z = Math.sin(t * 0.5) * 0.03;
+            if ((actor.extraBounce ?? 0) > 0) {
+              actor.extraBounce = Math.max(0, (actor.extraBounce ?? 0) - dt * 1.75);
+            }
+            const b = actor.extraBounce ?? 0;
+            const bounceEnv = Math.sin(b * Math.PI);
+            actor.group.position.y =
+              actor.baseY + Math.abs(Math.sin(b * Math.PI * 2)) * 0.16;
+            actor.group.rotation.z =
+              Math.sin(t * 0.5) * 0.03 + Math.sin(b * Math.PI * 4) * 0.11 * bounceEnv;
           } else if (actor.kind === 'fox') {
             if ((actor.wildlifeStartleTimer ?? 0) > 0) {
               actor.wildlifeStartleTimer = Math.max(0, (actor.wildlifeStartleTimer ?? 0) - dt);
@@ -8908,18 +9160,22 @@ uniform float uWhipZ;`
           !uiBlockedRef.current
         );
 
-        if (activeTipElf && activeTipTimer > 0) {
-          activeTipTimer = Math.max(0, activeTipTimer - dt);
+        if (activeTipActor && activeTipTimer > 0) {
           camera.getWorldPosition(_petCamLocal);
           dioramaGroup.worldToLocal(_petCamLocal);
-          const distToElf = _petCamLocal.distanceTo(activeTipElf.group.position);
-          if (distToElf > 7.5 || activeTipTimer <= 0) {
-            activeTipElf = null;
+          const distToActor = _petCamLocal.distanceTo(activeTipActor.group.position);
+          if (distToActor > 10.5 || activeTipTimer <= 0) {
+            activeTipActor = null;
             activeTipTimer = 0;
             onElfTipShowRef.current?.(null);
           } else {
-            _petCamLocal.copy(activeTipElf.group.position);
-            _petCamLocal.y += 1.35;
+            _petCamLocal.copy(activeTipActor.group.position);
+            _petCamLocal.y +=
+              activeTipActor.kind === 'owl'
+                ? 0.65
+                : activeTipActor.kind === 'snowman'
+                  ? 2.1 * activeTipActor.group.scale.y
+                  : 1.35;
             dioramaGroup.localToWorld(_petCamLocal);
             _petCamLocal.project(camera);
             const isBehind = _petCamLocal.z > 1.0;
@@ -8942,6 +9198,8 @@ uniform float uWhipZ;`
 
         const hasCarrotNow = firstPerson.hasCarrot();
         if (firstPerson.isActive() && !uiBlockedRef.current && !domeTransition.active && !isScreenRevealOpen()) {
+          const isPointerLockedNow = document.pointerLockElement === renderer.domElement;
+          const curHoverHint = isPointerLockedNow ? null : unlockedHoverHint;
           const mounted = firstPerson.getMountedReindeer();
           if (mounted) {
             hitchStation.setHighlight(false, totalElapsed);
@@ -8965,6 +9223,9 @@ uniform float uWhipZ;`
               null,
               null,
               false,
+              false,
+              false,
+              curHoverHint,
               activeFeedToast
             );
           } else {
@@ -8972,16 +9233,37 @@ uniform float uWhipZ;`
             mountedCueGraceTimer = 0;
             mountedCueDismissed = false;
             const nearStation = !hasCarrotNow && isPlayerLookingAtCarrotStation(0, 0);
-            const { animal: aimedPet } = findAimedPettableAnimal(0, 0, 3.7);
-            const { deer: aimedDeer } = findAimedReindeer(0, 0, 4.5);
-            const { elf: aimedElf } = findAimedElf(0, 0, 4.2);
+            const { animal: aimedPet, distance: dPet } = findAimedPettableAnimal(0, 0, 3.7);
+            const { deer: aimedDeer, distance: dDeer } = findAimedReindeer(0, 0, 4.5);
+            const { elf: aimedElf, distance: dElf } = findAimedElf(0, 0, 4.2);
+            const { owl: aimedOwl, distance: dOwl } = findAimedOwl(0, 0, 6.2);
+            const { snowman: aimedSnowman, distance: dSnowman } = findAimedSnowman(0, 0, 4.6);
+            const dStation = nearStation ? 3.6 : Infinity;
+            const minDist = Math.min(dPet, dDeer, dElf, dOwl, dSnowman, dStation);
             const petKind: 'fox' | 'bunny' | null =
               aimedPet?.kind === 'fox' || aimedPet?.kind === 'bunny' ? aimedPet.kind : null;
             const petLabel =
               petKind === 'fox' ? 'a raposa' : petKind === 'bunny' ? 'o coelho' : null;
             hitchStation.setHighlight(!hasCarrotNow && nearStation, totalElapsed);
 
-            if (aimedElf) {
+            if (!isFinite(minDist)) {
+              emitReindeerPrompt(
+                null,
+                null,
+                false,
+                hasCarrotNow,
+                false,
+                0,
+                0,
+                null,
+                null,
+                false,
+                false,
+                false,
+                curHoverHint,
+                activeFeedToast
+              );
+            } else if (aimedElf && dElf === minDist) {
               emitReindeerPrompt(
                 null,
                 null,
@@ -8993,9 +9275,46 @@ uniform float uWhipZ;`
                 null,
                 null,
                 true,
+                false,
+                false,
+                curHoverHint,
                 activeFeedToast
               );
-            } else if (aimedPet && petKind) {
+            } else if (aimedOwl && dOwl === minDist) {
+              emitReindeerPrompt(
+                null,
+                null,
+                false,
+                hasCarrotNow,
+                false,
+                0,
+                0,
+                null,
+                null,
+                false,
+                true,
+                false,
+                curHoverHint,
+                activeFeedToast
+              );
+            } else if (aimedSnowman && dSnowman === minDist) {
+              emitReindeerPrompt(
+                null,
+                null,
+                false,
+                hasCarrotNow,
+                false,
+                0,
+                0,
+                null,
+                null,
+                false,
+                false,
+                true,
+                curHoverHint,
+                activeFeedToast
+              );
+            } else if (aimedPet && petKind && dPet === minDist) {
               emitReindeerPrompt(
                 null,
                 null,
@@ -9007,9 +9326,12 @@ uniform float uWhipZ;`
                 petKind,
                 petLabel,
                 false,
+                false,
+                false,
+                curHoverHint,
                 activeFeedToast
               );
-            } else if (nearStation && !hasCarrotNow) {
+            } else if (nearStation && !hasCarrotNow && dStation === minDist) {
               emitReindeerPrompt(
                 null,
                 null,
@@ -9021,9 +9343,12 @@ uniform float uWhipZ;`
                 null,
                 null,
                 false,
+                false,
+                false,
+                curHoverHint,
                 activeFeedToast
               );
-            } else if (aimedDeer) {
+            } else if (aimedDeer && dDeer === minDist) {
               emitReindeerPrompt(
                 aimedDeer.deerName ?? 'Rena',
                 null,
@@ -9035,6 +9360,9 @@ uniform float uWhipZ;`
                 null,
                 null,
                 false,
+                false,
+                false,
+                curHoverHint,
                 activeFeedToast
               );
             } else {
@@ -9049,6 +9377,9 @@ uniform float uWhipZ;`
                 null,
                 null,
                 false,
+                false,
+                false,
+                curHoverHint,
                 activeFeedToast
               );
             }
@@ -9058,7 +9389,8 @@ uniform float uWhipZ;`
           lastMountedActor = null;
           mountedCueGraceTimer = 0;
           mountedCueDismissed = false;
-          emitReindeerPrompt(null, null, false, hasCarrotNow, false, 0, 0, null, null, false, null);
+          unlockedHoverHint = null;
+          emitReindeerPrompt(null, null, false, hasCarrotNow, false, 0, 0, null, null, false, false, false, null, null);
         }
 
         if (
@@ -9653,7 +9985,7 @@ uniform float uWhipZ;`
         window.removeEventListener('keyup', onKeyUp);
         window.removeEventListener('blur', onWindowBlur);
         dismissElfTip();
-        emitReindeerPrompt(null, null, false, false, false, 0, 0, null, null, false, null);
+        emitReindeerPrompt(null, null, false, false, false, 0, 0, null, null, false, false, false, null, null);
         if (document.pointerLockElement === renderer.domElement) {
           document.exitPointerLock?.();
         }

@@ -491,6 +491,123 @@ function MedallionTooltip({
   );
 }
 
+function RightMouseIndicator({ className = '' }: { className?: string }) {
+  const uid = useId().replace(/:/g, '');
+  const rightBtnGrad = `rmb-grad-${uid}`;
+
+  return (
+    <svg
+      viewBox="0 0 40 44"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+    >
+      <defs>
+        <linearGradient id={rightBtnGrad} x1="20" y1="8" x2="31" y2="21" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#fef08a" />
+          <stop offset="55%" stopColor="#f59e0b" />
+          <stop offset="100%" stopColor="#d97706" />
+        </linearGradient>
+      </defs>
+
+      {/* Radiating click sparks on the right button */}
+      <g className="animate-pulse">
+        <path
+          d="M29.5 6.5 L32.2 3.8 M33.2 10.2 L36.8 9.2 M33.5 14.5 L36.5 16.0"
+          stroke="#090d16"
+          strokeWidth="3.2"
+          strokeLinecap="round"
+        />
+        <path
+          d="M29.5 6.5 L32.2 3.8 M33.2 10.2 L36.8 9.2 M33.5 14.5 L36.5 16.0"
+          stroke="#fef08a"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+      </g>
+
+      {/* Mouse chassis outer dark halo + metallic rim */}
+      <rect
+        x="7"
+        y="9"
+        width="23"
+        height="31"
+        rx="11.5"
+        fill="#0f172a"
+        stroke="#090d16"
+        strokeWidth="3.2"
+      />
+      <rect
+        x="7"
+        y="9"
+        width="23"
+        height="31"
+        rx="11.5"
+        fill="#0f172a"
+        stroke="#e2e8f0"
+        strokeOpacity="0.88"
+        strokeWidth="1.5"
+      />
+
+      {/* Left button (muted inactive) */}
+      <path
+        d="M8.1 20.5 V19.5 A10.4 10.4 0 0 1 17.7 10.2 V20.5 H8.1 Z"
+        fill="#1e293b"
+      />
+
+      {/* Right button (brightly illuminated amber/gold) */}
+      <path
+        d="M19.3 10.2 A10.4 10.4 0 0 1 28.9 19.5 V20.5 H19.3 V10.2 Z"
+        fill={`url(#${rightBtnGrad})`}
+        stroke="#fef9c3"
+        strokeWidth="1"
+      />
+
+      {/* Downward tap/press chevron on the right button */}
+      <path
+        d="M22.3 14.2 L24.6 16.6 L26.9 14.2"
+        stroke="#451a03"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+
+      {/* Button divider & scroll wheel */}
+      <line x1="18.5" y1="9.8" x2="18.5" y2="21.2" stroke="#090d16" strokeWidth="1.6" />
+      <line x1="7.8" y1="21.2" x2="29.2" y2="21.2" stroke="#94a3b8" strokeOpacity="0.7" strokeWidth="1.2" />
+      <rect
+        x="16.8"
+        y="12.6"
+        width="3.4"
+        height="6.2"
+        rx="1.7"
+        fill="#f8fafc"
+        stroke="#090d16"
+        strokeWidth="1.1"
+      />
+
+      {/* Subtle palm contour shine */}
+      <path
+        d="M12.5 33.5 C15.2 35.8 21.8 35.8 24.5 33.5"
+        stroke="#64748b"
+        strokeOpacity="0.55"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function RightMouseVisualPrompt() {
+  return (
+    <div className="rounded-2xl bg-gradient-to-b from-[#fef08a]/80 via-[#d97706]/70 to-[#78350f]/90 p-[1.5px] shadow-[0_8px_22px_rgba(0,0,0,0.82)]">
+      <div className="flex items-center justify-center rounded-[14.5px] border border-black/50 bg-gradient-to-b from-[#23160d]/92 via-[#101c25]/92 to-[#070f16]/94 px-2 py-1.5 shadow-[inset_0_1px_0_rgba(254,240,138,0.22)]">
+        <RightMouseIndicator className="h-8 w-8" />
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const appRootRef = useRef<HTMLDivElement | null>(null);
   const viewportRef = useRef<RoletaViewportHandle | null>(null);
@@ -521,6 +638,9 @@ export default function App() {
     petAnimalKind: null,
     petAnimalLabel: null,
     aimedElf: false,
+    aimedOwl: false,
+    aimedSnowman: false,
+    hoverHint: null,
     feedToast: null,
   });
   const [fullscreenNotice, setFullscreenNotice] = useState<string | null>(null);
@@ -1088,7 +1208,9 @@ export default function App() {
               reindeerPrompt.mountedName ||
               reindeerPrompt.nearCarrotStation ||
               reindeerPrompt.petAnimalKind ||
-              reindeerPrompt.aimedElf) && (
+              reindeerPrompt.aimedElf ||
+              reindeerPrompt.aimedOwl ||
+              reindeerPrompt.aimedSnowman) && (
               <button
                 type="button"
                 onPointerDown={(e) => {
@@ -1105,26 +1227,34 @@ export default function App() {
                     ? 'Descer da rena'
                     : reindeerPrompt.aimedElf
                       ? 'Pedir dica ao duende'
-                      : reindeerPrompt.nearCarrotStation
-                        ? 'Pegar cenoura'
-                        : reindeerPrompt.nearbyName && reindeerPrompt.hasCarrot
-                          ? `Dar cenoura para ${reindeerPrompt.nearbyName}`
-                          : reindeerPrompt.nearbyName
-                            ? `Montar em ${reindeerPrompt.nearbyName}`
-                            : `Fazer carinho em ${reindeerPrompt.petAnimalLabel ?? 'animal'}`
+                      : reindeerPrompt.aimedOwl
+                        ? 'Ouvir curiosidade da coruja'
+                        : reindeerPrompt.aimedSnowman
+                          ? 'Ouvir piada do boneco de neve'
+                          : reindeerPrompt.nearCarrotStation
+                            ? 'Pegar cenoura'
+                            : reindeerPrompt.nearbyName && reindeerPrompt.hasCarrot
+                              ? `Dar cenoura para ${reindeerPrompt.nearbyName}`
+                              : reindeerPrompt.nearbyName
+                                ? `Montar em ${reindeerPrompt.nearbyName}`
+                                : `Fazer carinho em ${reindeerPrompt.petAnimalLabel ?? 'animal'}`
                 }
                 aria-label={
                   reindeerPrompt.mountedName
                     ? 'Descer da rena'
                     : reindeerPrompt.aimedElf
                       ? 'Pedir dica ao duende'
-                      : reindeerPrompt.nearCarrotStation
-                        ? 'Pegar cenoura'
-                        : reindeerPrompt.nearbyName && reindeerPrompt.hasCarrot
-                          ? `Dar cenoura para ${reindeerPrompt.nearbyName}`
-                          : reindeerPrompt.nearbyName
-                            ? `Montar em ${reindeerPrompt.nearbyName}`
-                            : `Fazer carinho em ${reindeerPrompt.petAnimalLabel ?? 'animal'}`
+                      : reindeerPrompt.aimedOwl
+                        ? 'Ouvir curiosidade da coruja'
+                        : reindeerPrompt.aimedSnowman
+                          ? 'Ouvir piada do boneco de neve'
+                          : reindeerPrompt.nearCarrotStation
+                            ? 'Pegar cenoura'
+                            : reindeerPrompt.nearbyName && reindeerPrompt.hasCarrot
+                              ? `Dar cenoura para ${reindeerPrompt.nearbyName}`
+                              : reindeerPrompt.nearbyName
+                                ? `Montar em ${reindeerPrompt.nearbyName}`
+                                : `Fazer carinho em ${reindeerPrompt.petAnimalLabel ?? 'animal'}`
                 }
               >
                 <span className="flex h-full items-center gap-1.5 rounded-full border border-black/40 bg-gradient-to-b from-[#23160d] via-[#101c25] to-[#070f16] px-2 text-xs font-bold text-amber-100 whitespace-nowrap">
@@ -1133,26 +1263,34 @@ export default function App() {
                       ? '🦌'
                       : reindeerPrompt.aimedElf
                         ? '🧝'
-                        : reindeerPrompt.nearCarrotStation || (reindeerPrompt.nearbyName && reindeerPrompt.hasCarrot)
-                          ? '🥕'
-                          : reindeerPrompt.nearbyName
-                            ? '🦌'
-                            : reindeerPrompt.petAnimalKind === 'fox'
-                              ? '🦊'
-                              : '🐰'}
+                        : reindeerPrompt.aimedOwl
+                          ? '🦉'
+                          : reindeerPrompt.aimedSnowman
+                            ? '⛄'
+                            : reindeerPrompt.nearCarrotStation || (reindeerPrompt.nearbyName && reindeerPrompt.hasCarrot)
+                              ? '🥕'
+                              : reindeerPrompt.nearbyName
+                                ? '🦌'
+                                : reindeerPrompt.petAnimalKind === 'fox'
+                                  ? '🦊'
+                                  : '🐰'}
                   </span>
                   <span>
                     {reindeerPrompt.mountedName
                       ? 'Descer'
                       : reindeerPrompt.aimedElf
                         ? 'Dica'
-                        : reindeerPrompt.nearCarrotStation
-                          ? 'Pegar Cenoura'
-                          : reindeerPrompt.nearbyName && reindeerPrompt.hasCarrot
-                            ? 'Dar Cenoura'
-                            : reindeerPrompt.nearbyName
-                              ? 'Montar'
-                              : 'Carinho'}
+                        : reindeerPrompt.aimedOwl
+                          ? 'Curiosidade'
+                          : reindeerPrompt.aimedSnowman
+                            ? 'Piada'
+                            : reindeerPrompt.nearCarrotStation
+                              ? 'Pegar Cenoura'
+                              : reindeerPrompt.nearbyName && reindeerPrompt.hasCarrot
+                                ? 'Dar Cenoura'
+                                : reindeerPrompt.nearbyName
+                                  ? 'Montar'
+                                  : 'Carinho'}
                   </span>
                 </span>
               </button>
@@ -1162,100 +1300,333 @@ export default function App() {
       )}
 
       {/* High-Contrast Festive Crosshair & Reticle (Only when controlling with locked mouse or on mobile) */}
-      {cameraMode === 'firstPerson' && !isDomeTransitioning && !settingsOpen && (isMobile || isPointerLocked) && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-10 flex items-center justify-center"
-        >
-          <svg
-            viewBox="0 0 44 44"
-            className={`h-11 w-11 drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)] transition-transform duration-150 ${
-              reindeerPrompt.aimedElf ||
-              reindeerPrompt.nearbyName ||
-              reindeerPrompt.petAnimalKind ||
-              reindeerPrompt.nearCarrotStation ||
-              reindeerPrompt.mountedName
-                ? 'scale-125'
-                : 'scale-100'
-            }`}
-            fill="none"
-          >
-            {reindeerPrompt.aimedElf ? (
-              <>
-                <circle cx="22" cy="22" r="15" stroke="#090d16" strokeOpacity="0.9" strokeWidth="3.5" />
-                <circle cx="22" cy="22" r="15" stroke="#38bdf8" strokeWidth="2.4" strokeDasharray="4 3" />
-                <circle cx="22" cy="22" r="4.5" fill="#090d16" />
-                <circle cx="22" cy="22" r="2.8" fill="#38bdf8" />
-                <text x="22" y="26" textAnchor="middle" fontSize="14" fill="#ffffff" fontWeight="bold">🧝</text>
-              </>
-            ) : reindeerPrompt.petAnimalKind ? (
-              <>
-                <circle cx="22" cy="22" r="15" stroke="#090d16" strokeOpacity="0.9" strokeWidth="3.5" />
-                <circle cx="22" cy="22" r="15" stroke="#ec4899" strokeWidth="2.4" strokeDasharray="3 2" />
-                <circle cx="22" cy="22" r="4.5" fill="#090d16" />
-                <circle cx="22" cy="22" r="2.8" fill="#f43f5e" />
-                <text x="22" y="26" textAnchor="middle" fontSize="13" fill="#ffffff" fontWeight="bold">
-                  {reindeerPrompt.petAnimalKind === 'fox' ? '🦊' : '🐰'}
-                </text>
-              </>
-            ) : reindeerPrompt.nearCarrotStation || (reindeerPrompt.nearbyName && reindeerPrompt.hasCarrot) ? (
-              <>
-                <circle cx="22" cy="22" r="15" stroke="#090d16" strokeOpacity="0.9" strokeWidth="3.5" />
-                <circle cx="22" cy="22" r="15" stroke="#f97316" strokeWidth="2.4" />
-                <circle cx="22" cy="22" r="4.5" fill="#090d16" />
-                <circle cx="22" cy="22" r="2.8" fill="#fb923c" />
-                <text x="22" y="26" textAnchor="middle" fontSize="13" fill="#ffffff" fontWeight="bold">🥕</text>
-              </>
-            ) : reindeerPrompt.nearbyName || reindeerPrompt.mountedName ? (
-              <>
-                <circle cx="22" cy="22" r="15" stroke="#090d16" strokeOpacity="0.9" strokeWidth="3.5" />
-                <circle cx="22" cy="22" r="15" stroke="#10b981" strokeWidth="2.4" />
-                <circle cx="22" cy="22" r="4.5" fill="#090d16" />
-                <circle cx="22" cy="22" r="2.8" fill="#34d399" />
-                <text x="22" y="26" textAnchor="middle" fontSize="13" fill="#ffffff" fontWeight="bold">🦌</text>
-              </>
-            ) : (
-              <>
-                {/* Dark outer contour for instant legibility on bright snow & golden lights */}
-                <circle
-                  cx="22"
-                  cy="22"
-                  r="13"
-                  stroke="#090d16"
-                  strokeOpacity="0.88"
-                  strokeWidth="3.4"
-                />
-                <path
-                  d="M22 3.5V10.5 M22 33.5V40.5 M3.5 22H10.5 M33.5 22H40.5"
-                  stroke="#090d16"
-                  strokeOpacity="0.92"
-                  strokeWidth="4"
-                  strokeLinecap="round"
-                />
-                <circle cx="22" cy="22" r="3.2" fill="#090d16" fillOpacity="0.92" />
+      {cameraMode === 'firstPerson' && !isDomeTransitioning && !settingsOpen && (isMobile || isPointerLocked) && (() => {
+        const hasInteractiveTarget = Boolean(
+          reindeerPrompt.aimedElf ||
+          reindeerPrompt.aimedOwl ||
+          reindeerPrompt.aimedSnowman ||
+          reindeerPrompt.nearbyName ||
+          reindeerPrompt.petAnimalKind ||
+          reindeerPrompt.nearCarrotStation ||
+          reindeerPrompt.mountedName
+        );
 
-                {/* Bright festive gold & ivory core */}
-                <circle
-                  cx="22"
-                  cy="22"
-                  r="13"
-                  stroke="#fde047"
-                  strokeOpacity="0.95"
-                  strokeWidth="1.6"
-                />
-                <path
-                  d="M22 3.5V10.5 M22 33.5V40.5 M3.5 22H10.5 M33.5 22H40.5"
-                  stroke="#fffbeb"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-                <circle cx="22" cy="22" r="1.9" fill="#fde047" />
-                <circle cx="22" cy="22" r="0.95" fill="#ffffff" />
-              </>
+        return (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 z-10 flex flex-col items-center justify-center"
+          >
+            <svg
+              viewBox="0 0 64 64"
+              className={`drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)] transition-all duration-150 ${
+                hasInteractiveTarget ? 'h-14 w-14 scale-105' : 'h-11 w-11 scale-100'
+              }`}
+              fill="none"
+            >
+              {reindeerPrompt.aimedElf ? (
+                <>
+                  {/* Outer targeting ring */}
+                  <circle cx="32" cy="32" r="26" stroke="#090d16" strokeOpacity="0.88" strokeWidth="4.5" />
+                  <circle cx="32" cy="32" r="26" stroke="#38bdf8" strokeWidth="2.4" strokeDasharray="6 4" />
+                  {/* Comic speech bubble */}
+                  <path
+                    d="M17 25C17 21.7 19.7 19 23 19H41C44.3 19 47 21.7 47 25V37C47 40.3 44.3 43 41 43H31L23 50V43C19.7 43 17 40.3 17 37V25Z"
+                    fill="#e0f2fe"
+                    stroke="#090d16"
+                    strokeWidth="2.4"
+                    strokeLinejoin="round"
+                  />
+                  {/* Festive Elf Hat perched atop speech bubble */}
+                  <path
+                    d="M23 20C25 13 31 9 40 10C37 14 38 17 41 20H23Z"
+                    fill="#16a34a"
+                    stroke="#090d16"
+                    strokeWidth="2"
+                    strokeLinejoin="round"
+                  />
+                  <path d="M21 20H43" stroke="#dc2626" strokeWidth="3.2" strokeLinecap="round" />
+                  <circle cx="40.5" cy="10" r="2.6" fill="#fde047" stroke="#090d16" strokeWidth="1.4" />
+                  {/* Dialogue dots */}
+                  <circle cx="26" cy="31" r="2.3" fill="#0284c7" />
+                  <circle cx="32" cy="31" r="2.3" fill="#0284c7" />
+                  <circle cx="38" cy="31" r="2.3" fill="#0284c7" />
+                </>
+              ) : reindeerPrompt.aimedOwl ? (
+                <>
+                  <circle cx="32" cy="32" r="26" stroke="#090d16" strokeOpacity="0.88" strokeWidth="4.5" />
+                  <circle cx="32" cy="32" r="26" stroke="#fbbf24" strokeWidth="2.4" strokeDasharray="7 4" />
+                  {/* Owl silhouette on left */}
+                  <path
+                    d="M14 21L18 24C21 22 25 22 28 24L32 21L31 31C31 38 27 43 23 43C19 43 15 38 15 31L14 21Z"
+                    fill="#fef3c7"
+                    stroke="#090d16"
+                    strokeWidth="2.2"
+                    strokeLinejoin="round"
+                  />
+                  {/* Owl eyes & beak */}
+                  <circle cx="19.5" cy="29" r="3" fill="#fbbf24" stroke="#090d16" strokeWidth="1.4" />
+                  <circle cx="26.5" cy="29" r="3" fill="#fbbf24" stroke="#090d16" strokeWidth="1.4" />
+                  <circle cx="19.5" cy="29" r="1.2" fill="#090d16" />
+                  <circle cx="26.5" cy="29" r="1.2" fill="#090d16" />
+                  <path d="M21.5 32.5L23 35.5L24.5 32.5Z" fill="#f97316" stroke="#090d16" strokeWidth="1" />
+                  {/* Trivia speech bubble on top-right */}
+                  <path
+                    d="M32 16C32 13.8 33.8 12 36 12H48C50.2 12 52 13.8 52 16V24C52 26.2 50.2 28 48 28H40L35 32V28C33.3 27.6 32 26 32 24V16Z"
+                    fill="#fffbeb"
+                    stroke="#090d16"
+                    strokeWidth="2"
+                    strokeLinejoin="round"
+                  />
+                  {/* Sparkle / curiosity star inside bubble */}
+                  <path
+                    d="M42 15.5L43.3 18.7L46.5 20L43.3 21.3L42 24.5L40.7 21.3L37.5 20L40.7 18.7Z"
+                    fill="#f59e0b"
+                  />
+                </>
+              ) : reindeerPrompt.aimedSnowman ? (
+                <>
+                  <circle cx="32" cy="32" r="26" stroke="#090d16" strokeOpacity="0.88" strokeWidth="4.5" />
+                  <circle cx="32" cy="32" r="26" stroke="#67e8f9" strokeWidth="2.4" strokeDasharray="3 4" />
+                  {/* Snowman head + top hat on left */}
+                  <circle cx="23" cy="35" r="10.5" fill="#f0f9ff" stroke="#090d16" strokeWidth="2.2" />
+                  <path d="M14 26H32" stroke="#090d16" strokeWidth="3.2" strokeLinecap="round" />
+                  <rect x="17" y="17" width="12" height="8.5" rx="1.5" fill="#1e293b" stroke="#090d16" strokeWidth="1.8" />
+                  <path d="M17.5 23.5H28.5" stroke="#dc2626" strokeWidth="2.4" />
+                  <circle cx="20" cy="32.5" r="1.4" fill="#090d16" />
+                  <circle cx="26" cy="32.5" r="1.4" fill="#090d16" />
+                  {/* Carrot nose */}
+                  <path d="M23 34.5L30.5 36L23 37.5Z" fill="#fb923c" stroke="#090d16" strokeWidth="1.1" strokeLinejoin="round" />
+                  {/* Joke speech bubble */}
+                  <path
+                    d="M34 15C34 12.8 35.8 11 38 11H49C51.2 11 53 12.8 53 15V23C53 25.2 51.2 27 49 27H42L36.5 31V27C35 26.5 34 25 34 23V15Z"
+                    fill="#cffafe"
+                    stroke="#090d16"
+                    strokeWidth="2"
+                    strokeLinejoin="round"
+                  />
+                  {/* Laughing arc + dots */}
+                  <path d="M39.5 19.5C41 22.2 46 22.2 47.5 19.5" stroke="#0891b2" strokeWidth="2.2" strokeLinecap="round" />
+                  <circle cx="40.5" cy="16.5" r="1.2" fill="#0891b2" />
+                  <circle cx="46.5" cy="16.5" r="1.2" fill="#0891b2" />
+                </>
+              ) : reindeerPrompt.petAnimalKind ? (
+                <>
+                  <circle cx="32" cy="32" r="26" stroke="#090d16" strokeOpacity="0.88" strokeWidth="4.5" />
+                  <circle cx="32" cy="32" r="26" stroke="#ec4899" strokeWidth="2.4" strokeDasharray="5 3" />
+                  {reindeerPrompt.petAnimalKind === 'fox' ? (
+                    <>
+                      {/* Fox ears & head */}
+                      <path
+                        d="M17 24L22 31L27 29L32 31L37 24L39 36C39 43 33 48 27 48C21 48 15 43 15 36L17 24Z"
+                        fill="#f97316"
+                        stroke="#090d16"
+                        strokeWidth="2.2"
+                        strokeLinejoin="round"
+                      />
+                      <path d="M17 38C20 40 23 44 27 44C31 44 34 40 37 38C36 44 32 47 27 47C22 47 18 44 17 38Z" fill="#fff7ed" />
+                      <circle cx="22.5" cy="36" r="1.5" fill="#090d16" />
+                      <circle cx="31.5" cy="36" r="1.5" fill="#090d16" />
+                      <circle cx="27" cy="41.5" r="2" fill="#090d16" />
+                    </>
+                  ) : (
+                    <>
+                      {/* Bunny tall ears & head */}
+                      <ellipse cx="22" cy="24" rx="3.8" ry="9.5" transform="rotate(-10 22 24)" fill="#f8fafc" stroke="#090d16" strokeWidth="2.1" />
+                      <ellipse cx="32" cy="24" rx="3.8" ry="9.5" transform="rotate(10 32 24)" fill="#f8fafc" stroke="#090d16" strokeWidth="2.1" />
+                      <ellipse cx="22" cy="24.5" rx="1.6" ry="5.5" transform="rotate(-10 22 24.5)" fill="#fda4af" />
+                      <ellipse cx="32" cy="24.5" rx="1.6" ry="5.5" transform="rotate(10 32 24.5)" fill="#fda4af" />
+                      <ellipse cx="27" cy="39" rx="10.5" ry="9" fill="#f8fafc" stroke="#090d16" strokeWidth="2.2" />
+                      <circle cx="23" cy="37" r="1.5" fill="#090d16" />
+                      <circle cx="31" cy="37" r="1.5" fill="#090d16" />
+                      <path d="M25.5 40.5L27 42.3L28.5 40.5Z" fill="#fb7185" />
+                    </>
+                  )}
+                  {/* Petting hand + floating heart */}
+                  <path
+                    d="M35 16C37 14 41 14 44 16L49 20C50.5 21.2 49.5 23.8 47.5 23.4L42 21.8L38 23.5C36 24.2 34 22.5 34.5 20.4L35 16Z"
+                    fill="#fde68a"
+                    stroke="#090d16"
+                    strokeWidth="2"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M45 36.5C45 36.5 39 32.8 39 29C39 26.8 40.8 25.4 42.6 25.4C43.8 25.4 44.7 26.1 45 27C45.3 26.1 46.2 25.4 47.4 25.4C49.2 25.4 51 26.8 51 29C51 32.8 45 36.5 45 36.5Z"
+                    fill="#f43f5e"
+                    stroke="#090d16"
+                    strokeWidth="1.8"
+                  />
+                </>
+              ) : reindeerPrompt.nearCarrotStation ? (
+                <>
+                  {/* Hand grabbing a carrot */}
+                  <circle cx="32" cy="32" r="26" stroke="#090d16" strokeOpacity="0.88" strokeWidth="4.5" />
+                  <circle cx="32" cy="32" r="26" stroke="#f97316" strokeWidth="2.4" />
+                  {/* Carrot body & leafy crown */}
+                  <path
+                    d="M36 16L44 24L25 43C22.5 45.5 18.8 42.5 20.8 39.2L36 16Z"
+                    fill="#fb923c"
+                    stroke="#090d16"
+                    strokeWidth="2.2"
+                    strokeLinejoin="round"
+                  />
+                  <path d="M38 15L42 10M41 18L47 14M43 21L49 20" stroke="#4ade80" strokeWidth="3" strokeLinecap="round" />
+                  {/* Hand cupping the carrot */}
+                  <path
+                    d="M15 39C17.5 34.5 23 34 26 37.5L32 34.5C34 33.5 36 35.8 34.2 37.8L29.5 43C27 45.8 23.2 47.2 19.2 46.6L14 45.8L15 39Z"
+                    fill="#fde68a"
+                    stroke="#090d16"
+                    strokeWidth="2.2"
+                    strokeLinejoin="round"
+                  />
+                </>
+              ) : reindeerPrompt.nearbyName && reindeerPrompt.hasCarrot ? (
+                <>
+                  {/* Reindeer head being offered a carrot */}
+                  <circle cx="32" cy="32" r="26" stroke="#090d16" strokeOpacity="0.88" strokeWidth="4.5" />
+                  <circle cx="32" cy="32" r="26" stroke="#fb923c" strokeWidth="2.4" />
+                  {/* Antlers */}
+                  <path
+                    d="M19 23L14 14M16.5 18.5L21 15.5M29 23L34 14M31.5 18.5L27 15.5"
+                    stroke="#fef3c7"
+                    strokeWidth="2.8"
+                    strokeLinecap="round"
+                  />
+                  {/* Reindeer face */}
+                  <ellipse cx="24" cy="34" rx="9.5" ry="10.5" fill="#b45309" stroke="#090d16" strokeWidth="2.2" />
+                  <ellipse cx="24" cy="39.5" rx="6" ry="4.5" fill="#fde68a" />
+                  <circle cx="20.5" cy="31" r="1.5" fill="#090d16" />
+                  <circle cx="27.5" cy="31" r="1.5" fill="#090d16" />
+                  <circle cx="24" cy="38.5" r="2.3" fill="#dc2626" stroke="#090d16" strokeWidth="1.1" />
+                  {/* Carrot held toward muzzle */}
+                  <path
+                    d="M44 27L49 32L35 42C33.2 43.2 31.4 41.2 32.8 39.2L44 27Z"
+                    fill="#fb923c"
+                    stroke="#090d16"
+                    strokeWidth="2"
+                    strokeLinejoin="round"
+                  />
+                  <path d="M46 26L50 22M48 29L53 27" stroke="#4ade80" strokeWidth="2.6" strokeLinecap="round" />
+                </>
+              ) : reindeerPrompt.mountedName ? (
+                <>
+                  {/* Reindeer antlers + downward dismount arrow */}
+                  <circle cx="32" cy="32" r="26" stroke="#090d16" strokeOpacity="0.88" strokeWidth="4.5" />
+                  <circle cx="32" cy="32" r="26" stroke="#38bdf8" strokeWidth="2.4" strokeDasharray="6 3" />
+                  <path
+                    d="M22 25L16 14M19 19.5L24 16M42 25L48 14M45 19.5L40 16"
+                    stroke="#fef3c7"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                  />
+                  <ellipse cx="32" cy="27" rx="10" ry="7" fill="#b45309" stroke="#090d16" strokeWidth="2.2" />
+                  {/* Downward dismount arrow */}
+                  <path
+                    d="M32 34V47M24 41L32 49L40 41"
+                    stroke="#090d16"
+                    strokeWidth="5.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M32 34V47M24 41L32 49L40 41"
+                    stroke="#38bdf8"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </>
+              ) : reindeerPrompt.nearbyName ? (
+                <>
+                  {/* Reindeer head + upward mount arrow */}
+                  <circle cx="32" cy="32" r="26" stroke="#090d16" strokeOpacity="0.88" strokeWidth="4.5" />
+                  <circle cx="32" cy="32" r="26" stroke="#10b981" strokeWidth="2.4" />
+                  <path
+                    d="M23 23L18 14M20.5 18.5L25 15.5M41 23L46 14M43.5 18.5L39 15.5"
+                    stroke="#fef3c7"
+                    strokeWidth="2.8"
+                    strokeLinecap="round"
+                  />
+                  <ellipse cx="32" cy="30" rx="10" ry="8.5" fill="#b45309" stroke="#090d16" strokeWidth="2.2" />
+                  <circle cx="28" cy="28" r="1.5" fill="#090d16" />
+                  <circle cx="36" cy="28" r="1.5" fill="#090d16" />
+                  <circle cx="32" cy="33.5" r="2.2" fill="#dc2626" stroke="#090d16" strokeWidth="1" />
+                  {/* Upward mount chevron */}
+                  <path
+                    d="M23 48L32 39L41 48"
+                    stroke="#090d16"
+                    strokeWidth="5.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M23 48L32 39L41 48"
+                    stroke="#34d399"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </>
+              ) : (
+                <>
+                  {/* Dark outer contour for instant legibility on bright snow & golden lights */}
+                  <circle
+                    cx="32"
+                    cy="32"
+                    r="18"
+                    stroke="#090d16"
+                    strokeOpacity="0.88"
+                    strokeWidth="4.6"
+                  />
+                  <path
+                    d="M32 6V16 M32 48V58 M6 32H16 M48 32H58"
+                    stroke="#090d16"
+                    strokeOpacity="0.92"
+                    strokeWidth="5.2"
+                    strokeLinecap="round"
+                  />
+                  <circle cx="32" cy="32" r="4.4" fill="#090d16" fillOpacity="0.92" />
+
+                  {/* Bright festive gold & ivory core */}
+                  <circle
+                    cx="32"
+                    cy="32"
+                    r="18"
+                    stroke="#fde047"
+                    strokeOpacity="0.95"
+                    strokeWidth="2.2"
+                  />
+                  <path
+                    d="M32 6V16 M32 48V58 M6 32H16 M48 32H58"
+                    stroke="#fffbeb"
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                  />
+                  <circle cx="32" cy="32" r="2.6" fill="#fde047" />
+                  <circle cx="32" cy="32" r="1.3" fill="#ffffff" />
+                </>
+              )}
+            </svg>
+            {!isMobile && isPointerLocked && hasInteractiveTarget && (
+              <div className="mt-2.5">
+                <RightMouseVisualPrompt />
+              </div>
             )}
-          </svg>
-        </div>
-      )}
+          </div>
+        );
+      })()}
+
+      {/* Desktop Unlocked Hover Right-Click Indicator */}
+      {!isMobile &&
+        cameraMode === 'firstPerson' &&
+        !isDomeTransitioning &&
+        !isPointerLocked &&
+        !settingsOpen &&
+        !winner &&
+        reindeerPrompt.hoverHint && (
+          <div className="pointer-events-none fixed inset-x-0 bottom-24 z-30 flex justify-center px-4">
+            <RightMouseVisualPrompt />
+          </div>
+        )}
 
       {/* Desktop Contextual Feed & Pet Toasts */}
       {!isMobile &&
@@ -1265,7 +1636,9 @@ export default function App() {
         !winner &&
         reindeerPrompt.feedToast && (
           <div
-            className="pointer-events-none fixed inset-x-0 bottom-24 z-20 flex justify-center px-4 transition-all duration-300 ease-out"
+            className={`pointer-events-none fixed inset-x-0 z-20 flex justify-center px-4 transition-all duration-300 ease-out ${
+              !isPointerLocked && reindeerPrompt.hoverHint ? 'bottom-36' : 'bottom-24'
+            }`}
           >
             <div className="rounded-full bg-gradient-to-b from-[#fef08a]/80 via-[#b45309]/65 to-[#451a03]/85 p-[1.5px] shadow-[0_12px_28px_rgba(0,0,0,0.75)]">
               <div className="relative flex items-center justify-center gap-2 rounded-full border border-black/50 bg-gradient-to-b from-[#23160d]/95 via-[#101c25]/95 to-[#070f16]/96 px-4 py-1.5 text-xs font-semibold text-amber-50 shadow-[inset_0_1px_0_rgba(254,240,138,0.22)]">
