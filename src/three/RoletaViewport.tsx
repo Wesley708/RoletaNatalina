@@ -981,6 +981,8 @@ export const RoletaViewport = forwardRef<RoletaViewportHandle, RoletaViewportPro
       }
 
       // --- Spread-out North Pole Village & Woodland Glades ---
+      const snowmanActors: AnimatedActor[] = [];
+      const snowmanGroupToActor = new Map<THREE.Object3D, AnimatedActor>();
 
       // === ZONE 1: SOUTH-WEST & SOUTH-EAST PINE GLADES (AWAY FROM SPAWN) ===
       // 1. South-West Pine Glade: Gift-Chat Elf Duo + Bench beside the Woodhouse road
@@ -1072,12 +1074,15 @@ export const RoletaViewport = forwardRef<RoletaViewportHandle, RoletaViewportPro
       snowmanPlayer.position.set(snowmanSE_X, groundHeightAt(snowmanSE_X, snowmanSE_Z), snowmanSE_Z);
       snowmanPlayer.rotation.y = -2.42;
       dioramaGroup.add(snowmanPlayer);
-      animatedActors.push({
+      const seSnowActor: AnimatedActor = {
         group: snowmanPlayer,
         baseY: groundHeightAt(snowmanSE_X, snowmanSE_Z),
         phase: 0.8,
         kind: 'snowman',
-      });
+      };
+      animatedActors.push(seSnowActor);
+      snowmanActors.push(seSnowActor);
+      snowmanGroupToActor.set(snowmanPlayer, seSnowActor);
       markSpot(snowmanSE_X, snowmanSE_Z, 2.7, 0.52);
 
       const giftP3 = createGiftBox(sharedMats, 0x1d4ed8, 0xd4af37, 0.44);
@@ -1347,12 +1352,15 @@ export const RoletaViewport = forwardRef<RoletaViewportHandle, RoletaViewportPro
       cabinSnowman.position.set(cSnowX, groundHeightAt(cSnowX, cSnowZ), cSnowZ);
       cabinSnowman.rotation.y = cabinRot - 0.25;
       dioramaGroup.add(cabinSnowman);
-      animatedActors.push({
+      const cabinSnowActor: AnimatedActor = {
         group: cabinSnowman,
         baseY: groundHeightAt(cSnowX, cSnowZ),
         phase: 2.2,
         kind: 'snowman',
-      });
+      };
+      animatedActors.push(cabinSnowActor);
+      snowmanActors.push(cabinSnowActor);
+      snowmanGroupToActor.set(cabinSnowman, cabinSnowActor);
       markSpot(cSnowX, cSnowZ, 2.3, 0.45);
 
       const cBenchX = 1.29;
@@ -1641,12 +1649,15 @@ export const RoletaViewport = forwardRef<RoletaViewportHandle, RoletaViewportPro
       snowmanHearth.position.set(15.5, groundHeightAt(15.5, -7.45), -7.45);
       snowmanHearth.rotation.y = -2.1;
       dioramaGroup.add(snowmanHearth);
-      animatedActors.push({
+      const hearthSnowActor: AnimatedActor = {
         group: snowmanHearth,
         baseY: groundHeightAt(15.5, -7.45),
         phase: 1.4,
         kind: 'snowman',
-      });
+      };
+      animatedActors.push(hearthSnowActor);
+      snowmanActors.push(hearthSnowActor);
+      snowmanGroupToActor.set(snowmanHearth, hearthSnowActor);
       markSpot(15.5, -7.45, 2.6, 0.52);
 
       // === ZONE 5B: DEEP NORTH-WEST & NORTH-EAST FOREST GLADES (AMONG THE TREES) ===
@@ -1672,12 +1683,15 @@ export const RoletaViewport = forwardRef<RoletaViewportHandle, RoletaViewportPro
       snowmanNW.position.set(snowmanNWX, groundHeightAt(snowmanNWX, snowmanNWZ), snowmanNWZ);
       snowmanNW.rotation.y = 0.75;
       dioramaGroup.add(snowmanNW);
-      animatedActors.push({
+      const nwSnowActor: AnimatedActor = {
         group: snowmanNW,
         baseY: groundHeightAt(snowmanNWX, snowmanNWZ),
         phase: 2.7,
         kind: 'snowman',
-      });
+      };
+      animatedActors.push(nwSnowActor);
+      snowmanActors.push(nwSnowActor);
+      snowmanGroupToActor.set(snowmanNW, nwSnowActor);
       markSpot(snowmanNWX, snowmanNWZ, 2.7, 0.52);
 
       // NE Forest Nook: Woodland Stump, Cheerful Elf, Gifts & Chalet Promenade Bench
@@ -2339,6 +2353,73 @@ export const RoletaViewport = forwardRef<RoletaViewportHandle, RoletaViewportPro
         owlActors.push(actor);
         owlGroupToActor.set(owl.group, actor);
       }
+
+      const CHRISTMAS_TRIVIA_LIST = [
+        'Curiosidade: As tradicionais árvores de Natal de pinheiro começaram a ser decoradas na Alemanha no século XVI!',
+        'Curiosidade: O Papai Noel tem diferentes nomes pelo mundo, como Father Christmas no Reino Unido e Père Noël na França!',
+        'Curiosidade: A música Jingle Bells foi originalmente escrita em 1857 e se chamava One Horse Open Sleigh!',
+        'Curiosidade: As renas do Papai Noel têm nomes inspirados em características mágicas, como Rudolph, Dasher e Dancer!',
+        'Curiosidade: O hábito de pendurar meias na lareira vem da lenda de São Nicolau deixando moedas de ouro para ajudar uma família.',
+        'Curiosidade: A maior árvore de Natal flutuante do mundo foi construída na Lagoa Rodrigo de Freitas, no Rio de Janeiro!',
+        'Curiosidade: Na Islândia, a lenda diz que o Gato de Yule (Jólakötturinn) assusta quem não ganha roupas novas no Natal!',
+        'Curiosidade: A tradição de enviar cartões de Natal começou na Inglaterra em 1843 por Sir Henry Cole!',
+        'Curiosidade: O Papai Noel recebe milhões de cartas todos os anos enviadas para o código postal H0H 0H0 no Canadá!',
+        'Curiosidade: A famosa coruja nevada vive nas tundras árticas e pode virar a cabeça em até 270 graus!'
+      ];
+
+      const CHRISTMAS_JOKES_LIST = [
+        'Piada: O que o Papai Noel disse para o espelho? - Ho, ho, ho, que belo visual!',
+        'Piada: Qual é a comida favorita do boneco de neve? - Gelo-tina com flocos de neve!',
+        'Piada: Por que o boneco de neve estava cheirando as cenouras? - Porque ele queria ver se a cenoura tinha cheiro de nariz!',
+        'Piada: O que o Papai Noel usa quando está sem bateria? - Pilhas alcalinas do Polo Norte!',
+        'Piada: Por que o Papai Noel nunca fica doente no inverno? - Porque ele tem anticorpos congelados!',
+        'Piada: Qual é o carro oficial do Papai Noel? - O Rena-ault!',
+        'Piada: O que o duende disse para a árvore de Natal? - Você está com um visual pontiagudo hoje!',
+        'Piada: Por que o boneco de neve foi ao médico? - Porque estava se sentindo derretido!',
+        'Piada: O que a rena disse para a outra? - Olha, está chovendo neve de novo!',
+        'Piada: Por que o boneco de neve adora o Natal? - Porque é a época em que todos dão presentes frios e quentes ao mesmo tempo!'
+      ];
+
+      let owlTriviaIndex = 0;
+      let snowmanJokeIndex = 0;
+
+      const triggerOwlTrivia = (owl: AnimatedActor): boolean => {
+        if (owl.kind !== 'owl') return false;
+        owl.wanderState = 'idle';
+        owl.extraBounce = 0.85;
+        const trivia = CHRISTMAS_TRIVIA_LIST[owlTriviaIndex % CHRISTMAS_TRIVIA_LIST.length];
+        owlTriviaIndex++;
+
+        spawnReindeerHappySparkles(
+          owl.group.position.x,
+          owl.group.position.y + 0.75,
+          owl.group.position.z,
+          10
+        );
+        roletaAudio.unlock();
+        roletaAudio.playOwlSound?.(0, 0.9);
+
+        setFeedToastMessage('🦉 ' + trivia, 5.2);
+        return true;
+      };
+
+      const triggerSnowmanJoke = (snowman: AnimatedActor): boolean => {
+        if (snowman.kind !== 'snowman') return false;
+        snowman.extraBounce = 0.85;
+        const joke = CHRISTMAS_JOKES_LIST[snowmanJokeIndex % CHRISTMAS_JOKES_LIST.length];
+        snowmanJokeIndex++;
+
+        spawnReindeerHappySparkles(
+          snowman.group.position.x,
+          snowman.group.position.y + 1.2,
+          snowman.group.position.z,
+          10
+        );
+        roletaAudio.unlock();
+
+        setFeedToastMessage('⛄ ' + joke, 5.2);
+        return true;
+      };
 
       // Spatial 3D proximity creature audio helpers (distance-attenuated & stereo-panned to camera)
       const _audioFwd = new THREE.Vector3();
@@ -3454,6 +3535,7 @@ uniform float uWhipZ;`
         ...elfSpinTargets,
         ...reindeerActors.map((r) => r.group),
         ...owlActors.map((o) => o.group),
+        ...snowmanActors.map((s) => s.group),
       ];
       // Outside the dome, clicking anywhere on the enlarged wheel assembly spins it; clicking elsewhere on the globe shakes it
       const outsideWheelTargets: THREE.Object3D[] = [wheelRig.hubMesh, wheelRig.wheelAssembly];
@@ -3864,6 +3946,43 @@ uniform float uWhipZ;`
         return { elf: null, distance: Infinity };
       };
 
+      const owlMeshes: THREE.Object3D[] = owlActors.map((o) => o.group);
+      const snowmanMeshes: THREE.Object3D[] = snowmanActors.map((s) => s.group);
+
+      const findAimedOwl = (
+        aimNdcX = 0,
+        aimNdcY = 0,
+        maxDist = 4.2
+      ): { owl: AnimatedActor | null; distance: number } => {
+        _pointer.set(aimNdcX, aimNdcY);
+        _raycaster.setFromCamera(_pointer, camera);
+        const hits = _raycaster.intersectObjects(owlMeshes, true);
+        if (hits.length > 0 && hits[0].distance <= maxDist) {
+          const hitOwl = findActorInMap(hits[0].object, owlGroupToActor);
+          if (hitOwl) {
+            return { owl: hitOwl, distance: hits[0].distance };
+          }
+        }
+        return { owl: null, distance: Infinity };
+      };
+
+      const findAimedSnowman = (
+        aimNdcX = 0,
+        aimNdcY = 0,
+        maxDist = 4.2
+      ): { snowman: AnimatedActor | null; distance: number } => {
+        _pointer.set(aimNdcX, aimNdcY);
+        _raycaster.setFromCamera(_pointer, camera);
+        const hits = _raycaster.intersectObjects(snowmanMeshes, true);
+        if (hits.length > 0 && hits[0].distance <= maxDist) {
+          const hitSnowman = findActorInMap(hits[0].object, snowmanGroupToActor);
+          if (hitSnowman) {
+            return { snowman: hitSnowman, distance: hits[0].distance };
+          }
+        }
+        return { snowman: null, distance: Infinity };
+      };
+
       let elfTipIndex = 0;
       let activeTipElf: AnimatedActor | null = null;
       let activeTipTimer = 0;
@@ -4082,6 +4201,8 @@ uniform float uWhipZ;`
         const { deer: aimedDeer, distance: aimedDeerDist } = findAimedReindeer(aimNdcX, aimNdcY, 4.5);
         const { animal: aimedPet, distance: aimedPetDist } = findAimedPettableAnimal(aimNdcX, aimNdcY, 3.7);
         const { elf: aimedElf, distance: aimedElfDist } = findAimedElf(aimNdcX, aimNdcY, 4.2);
+        const { owl: aimedOwl, distance: aimedOwlDist } = findAimedOwl(aimNdcX, aimNdcY, 4.2);
+        const { snowman: aimedSnowman, distance: aimedSnowmanDist } = findAimedSnowman(aimNdcX, aimNdcY, 4.2);
         const isLookingStation = isPlayerLookingAtCarrotStation(aimNdcX, aimNdcY);
 
         _pointer.set(aimNdcX, aimNdcY);
@@ -4093,7 +4214,7 @@ uniform float uWhipZ;`
             : isLookingStation ? 3.6 : Infinity;
 
         // Player must be aiming directly at an interactable element
-        const minDist = Math.min(aimedDeerDist, aimedPetDist, aimedElfDist, stationHitDist);
+        const minDist = Math.min(aimedDeerDist, aimedPetDist, aimedElfDist, aimedOwlDist, aimedSnowmanDist, stationHitDist);
         if (!isFinite(minDist)) {
           return false;
         }
@@ -4103,7 +4224,17 @@ uniform float uWhipZ;`
           return triggerElfGameplayTip(aimedElf);
         }
 
-        // 2. Aimed Pet (fox or bunny) -> Pet
+        // 2. Aimed Owl -> Give Christmas trivia
+        if (aimedOwl && aimedOwlDist === minDist) {
+          return triggerOwlTrivia(aimedOwl);
+        }
+
+        // 3. Aimed Snowman -> Give Christmas joke
+        if (aimedSnowman && aimedSnowmanDist === minDist) {
+          return triggerSnowmanJoke(aimedSnowman);
+        }
+
+        // 4. Aimed Pet (fox or bunny) -> Pet
         if (aimedPet && aimedPetDist === minDist) {
           return petWildlifeAnimal(aimedPet);
         }
@@ -4393,8 +4524,12 @@ uniform float uWhipZ;`
 
           const hitOwl = findActorInMap(hitObj, owlGroupToActor);
           if (hitOwl) {
-            triggerOwlRelocateFlight(hitOwl);
-            return;
+            return triggerOwlTrivia(hitOwl);
+          }
+
+          const hitSnowman = findActorInMap(hitObj, snowmanGroupToActor);
+          if (hitSnowman) {
+            return triggerSnowmanJoke(hitSnowman);
           }
 
           const hitPlankIdx = sign.hitPlankFromObject(hitObj, hits[0].point);
