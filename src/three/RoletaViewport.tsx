@@ -385,6 +385,10 @@ export interface ReindeerPromptInfo {
   aimedOwl: boolean;
   aimedSnowman: boolean;
   aimedTelescope: boolean;
+  aimedBench?: boolean;
+  isSitting?: boolean;
+  aimedCampfire?: boolean;
+  isWarming?: boolean;
   telescopeActive: boolean;
   telescopeYawNorm: number;
   telescopePitchNorm: number;
@@ -1187,6 +1191,50 @@ export const RoletaViewport = forwardRef<RoletaViewportHandle, RoletaViewportPro
       giftP2.rotation.y = -0.32;
       dioramaGroup.add(giftP2);
 
+      interface InteractiveBenchSeat {
+        meshGroup: THREE.Group;
+        seatWorldPos: THREE.Vector3;
+        facingYaw: number;
+        isFireside: boolean;
+        label: string;
+        collider: THREE.Mesh;
+      }
+      const interactiveSeats: InteractiveBenchSeat[] = [];
+      const benchPickColliders: THREE.Mesh[] = [];
+      const benchColliderToSeat = new Map<THREE.Object3D, InteractiveBenchSeat>();
+      const benchColliderGeo = new THREE.BoxGeometry(1.68, 0.95, 0.85);
+      const benchColliderMat = new THREE.MeshBasicMaterial({ visible: false });
+
+      const registerBenchSeat = (
+        benchGroup: THREE.Group,
+        x: number,
+        y: number,
+        z: number,
+        rotY: number,
+        label: string,
+        isFireside = false
+      ) => {
+        const collider = new THREE.Mesh(benchColliderGeo, benchColliderMat);
+        collider.position.set(0, 0.48, 0);
+        benchGroup.add(collider);
+        benchPickColliders.push(collider);
+
+        const seatLocal = new THREE.Vector3(0, 0.46, 0.04);
+        seatLocal.applyAxisAngle(new THREE.Vector3(0, 1, 0), rotY);
+        const seatWorldPos = new THREE.Vector3(x + seatLocal.x, y + 0.46, z + seatLocal.z);
+
+        const seat: InteractiveBenchSeat = {
+          meshGroup: benchGroup,
+          seatWorldPos,
+          facingYaw: rotY,
+          isFireside,
+          label,
+          collider,
+        };
+        interactiveSeats.push(seat);
+        benchColliderToSeat.set(collider, seat);
+      };
+
       const benchWestX = -7.82;
       const benchWestZ = 10.17;
       const benchWestRot = 0.1031;
@@ -1197,9 +1245,14 @@ export const RoletaViewport = forwardRef<RoletaViewportHandle, RoletaViewportPro
       benchWest.rotation.y = benchWestRot;
       dioramaGroup.add(benchWest);
       markSpot(benchWestX, benchWestZ, 2.5, 0.72);
+      registerBenchSeat(benchWest, benchWestX, benchWestY, benchWestZ, benchWestRot, 'Banquinho da Praça');
 
       const benchGift = createGiftBox(sharedMats, 0x1d4ed8, 0xd4af37, 0.3);
-      benchGift.position.set(benchWestX, benchWestY + 0.485, benchWestZ);
+      benchGift.position.set(
+        benchWestX - 0.45 * Math.cos(benchWestRot),
+        benchWestY + 0.485,
+        benchWestZ - 0.45 * Math.sin(benchWestRot)
+      );
       benchGift.rotation.y = benchWestRot - 0.35;
       dioramaGroup.add(benchGift);
 
@@ -1267,6 +1320,7 @@ export const RoletaViewport = forwardRef<RoletaViewportHandle, RoletaViewportPro
       benchEast.rotation.y = 2.7609;
       dioramaGroup.add(benchEast);
       markSpot(benchEastX, benchEastZ, 2.5, 0.72);
+      registerBenchSeat(benchEast, benchEastX, groundHeightAt(benchEastX, benchEastZ) - 0.02, benchEastZ, 2.7609, 'Banquinho da Padaria');
 
       // 3. North Pole Carved Wooden Signpost placed comfortably aside along the West clearing edge
       const signX = -4.65;
@@ -1553,6 +1607,7 @@ export const RoletaViewport = forwardRef<RoletaViewportHandle, RoletaViewportPro
       benchCabin.rotation.y = -1.6471;
       dioramaGroup.add(benchCabin);
       markSpot(cBenchX, cBenchZ, 2.3, 0.72);
+      registerBenchSeat(benchCabin, cBenchX, groundHeightAt(cBenchX, cBenchZ) - 0.02, cBenchZ, -1.6471, 'Banquinho da Cabana');
 
       const [elfCabAX, elfCabAZ] = cabinToWorld(-1.05, 3.05);
       const [elfCabBX, elfCabBZ] = cabinToWorld(0.85, 3.1);

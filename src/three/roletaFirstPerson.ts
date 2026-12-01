@@ -1637,15 +1637,21 @@ export function createFirstPersonController(
           const saddleY = playerPos.y + saddleBounce;
 
           if (mountBlend < 1) {
-            mountBlend = Math.min(1, mountBlend + dt / 0.34);
+            mountBlend = Math.min(1, mountBlend + dt / 0.45);
           }
           const mEase = 1 - Math.pow(1 - mountBlend, 3);
+          const climbArc = Math.sin(mountBlend * Math.PI) * 0.55;
           camera.position.set(
             THREE.MathUtils.lerp(mountStartPos.x, saddleX, mEase),
-            THREE.MathUtils.lerp(mountStartPos.y, saddleY, mEase),
+            THREE.MathUtils.lerp(mountStartPos.y, saddleY, mEase) + climbArc,
             THREE.MathUtils.lerp(mountStartPos.z, saddleZ, mEase)
           );
-          camera.rotation.set(pitch + hitFlinchPitch, yaw, hitFlinchRoll, 'YXZ');
+          camera.rotation.set(
+            pitch + hitFlinchPitch + Math.sin(mountBlend * Math.PI) * 0.18,
+            yaw,
+            hitFlinchRoll + Math.sin(mountBlend * Math.PI) * 0.08,
+            'YXZ'
+          );
         } else if (seatedPose || warmingAtFire) {
           if (seatedPose) sitGraceTimer += dt;
           if (warmingAtFire) warmGraceTimer += dt;
