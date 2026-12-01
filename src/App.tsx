@@ -640,6 +640,12 @@ export default function App() {
     aimedElf: false,
     aimedOwl: false,
     aimedSnowman: false,
+    aimedTelescope: false,
+    telescopeActive: false,
+    telescopeYawNorm: 0,
+    telescopePitchNorm: 0,
+    telescopeZoom: 8,
+    telescopeZoomPulse: 0,
     hoverHint: null,
     feedToast: null,
   });
@@ -671,8 +677,10 @@ export default function App() {
   const wasPointerLockedRef = useRef(false);
   const cameraModeRef = useRef(cameraMode);
   const settingsOpenRef = useRef(settingsOpen);
+  const reindeerPromptRef = useRef(reindeerPrompt);
   cameraModeRef.current = cameraMode;
   settingsOpenRef.current = settingsOpen;
+  reindeerPromptRef.current = reindeerPrompt;
 
   const isMobileDevice = () => {
     if (typeof window === 'undefined') return false;
@@ -972,6 +980,10 @@ export default function App() {
           setWinner(null);
           return;
         }
+        if (reindeerPromptRef.current.telescopeActive) {
+          viewportRef.current?.exitTelescope();
+          return;
+        }
         // If pointer was already unlocked or outside, toggle settings modal
         if (!document.pointerLockElement) {
           setSettingsOpen(true);
@@ -1166,51 +1178,57 @@ export default function App() {
 
           {/* Bottom-Right Thumb Arc: Jump + Snowball Throw (+30% size, +5px edge inset) */}
           <div className="pointer-events-none fixed bottom-[max(calc(1.1rem+5px),calc(env(safe-area-inset-bottom)+5px))] right-[max(calc(1.25rem+5px),calc(env(safe-area-inset-right)+5px))] z-20 select-none">
-            <button
-              type="button"
-              onPointerDown={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                roletaAudio.unlock();
-                viewportRef.current?.triggerFirstPersonJump();
-              }}
-              className={`pointer-events-auto absolute flex items-center justify-center rounded-full border border-white/40 bg-[#091821]/75 text-amber-100 shadow-lg active:scale-95 active:border-amber-300 active:bg-[#7c1616]/90 transition-transform touch-none ${
-                isCompactHeight
-                  ? '-top-[83px] -left-[62px] h-[62px] w-[62px]'
-                  : '-top-[104px] -left-[73px] h-[73px] w-[73px]'
-              }`}
-              title="Pular"
-              aria-label="Pular"
-            >
-              <ArrowUp className={isCompactHeight ? 'h-[26px] w-[26px]' : 'h-[31px] w-[31px]'} />
-            </button>
+            {!reindeerPrompt.telescopeActive && (
+              <>
+                <button
+                  type="button"
+                  onPointerDown={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    roletaAudio.unlock();
+                    viewportRef.current?.triggerFirstPersonJump();
+                  }}
+                  className={`pointer-events-auto absolute flex items-center justify-center rounded-full border border-white/40 bg-[#091821]/75 text-amber-100 shadow-lg active:scale-95 active:border-amber-300 active:bg-[#7c1616]/90 transition-transform touch-none ${
+                    isCompactHeight
+                      ? '-top-[83px] -left-[62px] h-[62px] w-[62px]'
+                      : '-top-[104px] -left-[73px] h-[73px] w-[73px]'
+                  }`}
+                  title="Pular"
+                  aria-label="Pular"
+                >
+                  <ArrowUp className={isCompactHeight ? 'h-[26px] w-[26px]' : 'h-[31px] w-[31px]'} />
+                </button>
 
-            <button
-              type="button"
-              onPointerDown={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                roletaAudio.unlock();
-                viewportRef.current?.triggerFirstPersonThrow();
-              }}
-              className={`pointer-events-auto flex items-center justify-center rounded-full border-2 border-amber-300 bg-gradient-to-br from-[#7c1616] to-[#991b1b] shadow-xl active:scale-95 transition-transform touch-none ${
-                isCompactHeight
-                  ? 'h-[73px] w-[73px] text-[26px]'
-                  : 'h-[83px] w-[83px] text-[31px]'
-              }`}
-              title="Jogar Bola de Neve"
-              aria-label="Jogar Bola de Neve"
-            >
-              ❄️
-            </button>
+                <button
+                  type="button"
+                  onPointerDown={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    roletaAudio.unlock();
+                    viewportRef.current?.triggerFirstPersonThrow();
+                  }}
+                  className={`pointer-events-auto flex items-center justify-center rounded-full border-2 border-amber-300 bg-gradient-to-br from-[#7c1616] to-[#991b1b] shadow-xl active:scale-95 transition-transform touch-none ${
+                    isCompactHeight
+                      ? 'h-[73px] w-[73px] text-[26px]'
+                      : 'h-[83px] w-[83px] text-[31px]'
+                  }`}
+                  title="Jogar Bola de Neve"
+                  aria-label="Jogar Bola de Neve"
+                >
+                  ❄️
+                </button>
+              </>
+            )}
 
-            {(reindeerPrompt.nearbyName ||
-              reindeerPrompt.mountedName ||
-              reindeerPrompt.nearCarrotStation ||
-              reindeerPrompt.petAnimalKind ||
-              reindeerPrompt.aimedElf ||
-              reindeerPrompt.aimedOwl ||
-              reindeerPrompt.aimedSnowman) && (
+            {!reindeerPrompt.telescopeActive &&
+              (reindeerPrompt.nearbyName ||
+                reindeerPrompt.mountedName ||
+                reindeerPrompt.nearCarrotStation ||
+                reindeerPrompt.petAnimalKind ||
+                reindeerPrompt.aimedElf ||
+                reindeerPrompt.aimedOwl ||
+                reindeerPrompt.aimedSnowman ||
+                reindeerPrompt.aimedTelescope) && (
               <button
                 type="button"
                 onPointerDown={(e) => {
@@ -1223,74 +1241,82 @@ export default function App() {
                   isCompactHeight ? '-top-[158px] h-[54px] px-3.5' : '-top-[184px] h-[60px] px-4'
                 }`}
                 title={
-                  reindeerPrompt.mountedName
-                    ? 'Descer da rena'
-                    : reindeerPrompt.aimedElf
-                      ? 'Pedir dica ao duende'
-                      : reindeerPrompt.aimedOwl
-                        ? 'Ouvir curiosidade da coruja'
-                        : reindeerPrompt.aimedSnowman
-                          ? 'Ouvir piada do boneco de neve'
-                          : reindeerPrompt.nearCarrotStation
-                            ? 'Pegar cenoura'
-                            : reindeerPrompt.nearbyName && reindeerPrompt.hasCarrot
-                              ? `Dar cenoura para ${reindeerPrompt.nearbyName}`
-                              : reindeerPrompt.nearbyName
-                                ? `Montar em ${reindeerPrompt.nearbyName}`
-                                : `Fazer carinho em ${reindeerPrompt.petAnimalLabel ?? 'animal'}`
+                  reindeerPrompt.aimedTelescope
+                    ? 'Olhar pelo telescópio'
+                    : reindeerPrompt.mountedName
+                      ? 'Descer da rena'
+                      : reindeerPrompt.aimedElf
+                        ? 'Pedir dica ao duende'
+                        : reindeerPrompt.aimedOwl
+                          ? 'Ouvir curiosidade da coruja'
+                          : reindeerPrompt.aimedSnowman
+                            ? 'Ouvir piada do boneco de neve'
+                            : reindeerPrompt.nearCarrotStation
+                              ? 'Pegar cenoura'
+                              : reindeerPrompt.nearbyName && reindeerPrompt.hasCarrot
+                                ? `Dar cenoura para ${reindeerPrompt.nearbyName}`
+                                : reindeerPrompt.nearbyName
+                                  ? `Montar em ${reindeerPrompt.nearbyName}`
+                                  : `Fazer carinho em ${reindeerPrompt.petAnimalLabel ?? 'animal'}`
                 }
                 aria-label={
-                  reindeerPrompt.mountedName
-                    ? 'Descer da rena'
-                    : reindeerPrompt.aimedElf
-                      ? 'Pedir dica ao duende'
-                      : reindeerPrompt.aimedOwl
-                        ? 'Ouvir curiosidade da coruja'
-                        : reindeerPrompt.aimedSnowman
-                          ? 'Ouvir piada do boneco de neve'
-                          : reindeerPrompt.nearCarrotStation
-                            ? 'Pegar cenoura'
-                            : reindeerPrompt.nearbyName && reindeerPrompt.hasCarrot
-                              ? `Dar cenoura para ${reindeerPrompt.nearbyName}`
-                              : reindeerPrompt.nearbyName
-                                ? `Montar em ${reindeerPrompt.nearbyName}`
-                                : `Fazer carinho em ${reindeerPrompt.petAnimalLabel ?? 'animal'}`
+                  reindeerPrompt.aimedTelescope
+                    ? 'Olhar pelo telescópio'
+                    : reindeerPrompt.mountedName
+                      ? 'Descer da rena'
+                      : reindeerPrompt.aimedElf
+                        ? 'Pedir dica ao duende'
+                        : reindeerPrompt.aimedOwl
+                          ? 'Ouvir curiosidade da coruja'
+                          : reindeerPrompt.aimedSnowman
+                            ? 'Ouvir piada do boneco de neve'
+                            : reindeerPrompt.nearCarrotStation
+                              ? 'Pegar cenoura'
+                              : reindeerPrompt.nearbyName && reindeerPrompt.hasCarrot
+                                ? `Dar cenoura para ${reindeerPrompt.nearbyName}`
+                                : reindeerPrompt.nearbyName
+                                  ? `Montar em ${reindeerPrompt.nearbyName}`
+                                  : `Fazer carinho em ${reindeerPrompt.petAnimalLabel ?? 'animal'}`
                 }
               >
                 <span className="flex h-full items-center gap-1.5 rounded-full border border-black/40 bg-gradient-to-b from-[#23160d] via-[#101c25] to-[#070f16] px-2 text-xs font-bold text-amber-100 whitespace-nowrap">
                   <span>
-                    {reindeerPrompt.mountedName
-                      ? '🦌'
-                      : reindeerPrompt.aimedElf
-                        ? '🧝'
-                        : reindeerPrompt.aimedOwl
-                          ? '🦉'
-                          : reindeerPrompt.aimedSnowman
-                            ? '⛄'
-                            : reindeerPrompt.nearCarrotStation || (reindeerPrompt.nearbyName && reindeerPrompt.hasCarrot)
-                              ? '🥕'
-                              : reindeerPrompt.nearbyName
-                                ? '🦌'
-                                : reindeerPrompt.petAnimalKind === 'fox'
-                                  ? '🦊'
-                                  : '🐰'}
+                    {reindeerPrompt.aimedTelescope
+                      ? '🔭'
+                      : reindeerPrompt.mountedName
+                        ? '🦌'
+                        : reindeerPrompt.aimedElf
+                          ? '🧝'
+                          : reindeerPrompt.aimedOwl
+                            ? '🦉'
+                            : reindeerPrompt.aimedSnowman
+                              ? '⛄'
+                              : reindeerPrompt.nearCarrotStation || (reindeerPrompt.nearbyName && reindeerPrompt.hasCarrot)
+                                ? '🥕'
+                                : reindeerPrompt.nearbyName
+                                  ? '🦌'
+                                  : reindeerPrompt.petAnimalKind === 'fox'
+                                    ? '🦊'
+                                    : '🐰'}
                   </span>
                   <span>
-                    {reindeerPrompt.mountedName
-                      ? 'Descer'
-                      : reindeerPrompt.aimedElf
-                        ? 'Dica'
-                        : reindeerPrompt.aimedOwl
-                          ? 'Curiosidade'
-                          : reindeerPrompt.aimedSnowman
-                            ? 'Piada'
-                            : reindeerPrompt.nearCarrotStation
-                              ? 'Pegar Cenoura'
-                              : reindeerPrompt.nearbyName && reindeerPrompt.hasCarrot
-                                ? 'Dar Cenoura'
-                                : reindeerPrompt.nearbyName
-                                  ? 'Montar'
-                                  : 'Carinho'}
+                    {reindeerPrompt.aimedTelescope
+                      ? 'Telescópio'
+                      : reindeerPrompt.mountedName
+                        ? 'Descer'
+                        : reindeerPrompt.aimedElf
+                          ? 'Dica'
+                          : reindeerPrompt.aimedOwl
+                            ? 'Curiosidade'
+                            : reindeerPrompt.aimedSnowman
+                              ? 'Piada'
+                              : reindeerPrompt.nearCarrotStation
+                                ? 'Pegar Cenoura'
+                                : reindeerPrompt.nearbyName && reindeerPrompt.hasCarrot
+                                  ? 'Dar Cenoura'
+                                  : reindeerPrompt.nearbyName
+                                    ? 'Montar'
+                                    : 'Carinho'}
                   </span>
                 </span>
               </button>
@@ -1300,8 +1326,9 @@ export default function App() {
       )}
 
       {/* High-Contrast Festive Crosshair & Reticle (Only when controlling with locked mouse or on mobile) */}
-      {cameraMode === 'firstPerson' && !isDomeTransitioning && !settingsOpen && (isMobile || isPointerLocked) && (() => {
+      {cameraMode === 'firstPerson' && !isDomeTransitioning && !settingsOpen && !reindeerPrompt.telescopeActive && (isMobile || isPointerLocked) && (() => {
         const hasInteractiveTarget = Boolean(
+          reindeerPrompt.aimedTelescope ||
           reindeerPrompt.aimedElf ||
           reindeerPrompt.aimedOwl ||
           reindeerPrompt.aimedSnowman ||
@@ -1323,7 +1350,29 @@ export default function App() {
               }`}
               fill="none"
             >
-              {reindeerPrompt.aimedElf ? (
+              {reindeerPrompt.aimedTelescope ? (
+                <>
+                  {/* Optical telescope brass targeting ring */}
+                  <circle cx="32" cy="32" r="26" stroke="#090d16" strokeOpacity="0.88" strokeWidth="4.5" />
+                  <circle cx="32" cy="32" r="26" stroke="#38bdf8" strokeWidth="2.4" strokeDasharray="6 3" />
+                  {/* Tripod */}
+                  <path d="M27 36L20 50M33 36L40 50M30 35V49" stroke="#090d16" strokeWidth="4" strokeLinecap="round" />
+                  <path d="M27 36L20 50M33 36L40 50M30 35V49" stroke="#e2e8f0" strokeWidth="2.1" strokeLinecap="round" />
+                  {/* Brass optical barrel */}
+                  <g transform="rotate(-24 31 30)">
+                    <rect x="14" y="25" width="31" height="9" rx="2.5" fill="#eab308" stroke="#090d16" strokeWidth="2.2" />
+                    <rect x="39" y="24" width="8" height="11" rx="2" fill="#38bdf8" stroke="#090d16" strokeWidth="2" />
+                    <rect x="11" y="27" width="5" height="5" rx="1" fill="#1e293b" stroke="#090d16" strokeWidth="1.6" />
+                  </g>
+                  {/* Twinkling star above objective lens */}
+                  <path
+                    d="M47 13L48.4 16.6L52 18L48.4 19.4L47 23L45.6 19.4L42 18L45.6 16.6Z"
+                    fill="#fde047"
+                    stroke="#090d16"
+                    strokeWidth="1.2"
+                  />
+                </>
+              ) : reindeerPrompt.aimedElf ? (
                 <>
                   {/* Outer targeting ring */}
                   <circle cx="32" cy="32" r="26" stroke="#090d16" strokeOpacity="0.88" strokeWidth="4.5" />
@@ -1622,11 +1671,217 @@ export default function App() {
         !isPointerLocked &&
         !settingsOpen &&
         !winner &&
+        !reindeerPrompt.telescopeActive &&
         reindeerPrompt.hoverHint && (
           <div className="pointer-events-none fixed inset-x-0 bottom-24 z-30 flex justify-center px-4">
             <RightMouseVisualPrompt />
           </div>
         )}
+
+      {/* Optical Eyepiece Viewfinder Overlay when using the Observatory Telescope */}
+      {cameraMode === 'firstPerson' &&
+        !isDomeTransitioning &&
+        !settingsOpen &&
+        !isPortrait &&
+        !winner &&
+        reindeerPrompt.telescopeActive && (() => {
+          const teleZoomVal = reindeerPrompt.telescopeZoom ?? 8;
+          const teleZoomNorm = Math.max(0, Math.min(1, (teleZoomVal - 4) / 12));
+          const zoomPulse = reindeerPrompt.telescopeZoomPulse ?? 0;
+          const ringRotateDeg = (teleZoomVal - 4) * 20;
+          const irisScale = 0.88 + (1 - teleZoomNorm) * 0.12 - zoomPulse * 0.045;
+
+          return (
+          <div className="pointer-events-none fixed inset-0 z-20 overflow-hidden select-none">
+            {/* Optical dark aperture vignette + subtle lens zoom shimmer (pure radial gradient, zero backdrop-blur) */}
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 transition-opacity duration-150"
+              style={{
+                background:
+                  'radial-gradient(circle closest-side at 50% 50%, transparent 71%, rgba(7,15,24,0.68) 83%, rgba(2,6,11,0.96) 93%, #020408 100%)',
+              }}
+            />
+
+            {zoomPulse > 0.02 && (
+              <div
+                aria-hidden="true"
+                className="absolute inset-0"
+                style={{
+                  opacity: Math.min(0.65, zoomPulse * 0.65),
+                  background:
+                    'radial-gradient(circle closest-side at 50% 50%, transparent 62%, rgba(56,189,248,0.22) 77%, rgba(251,191,36,0.18) 86%, transparent 94%)',
+                }}
+              />
+            )}
+
+            {/* Animated precision brass micrometer & celestial-cyan focus iris reticle */}
+            <div className="absolute inset-0 flex items-center justify-center">
+              <svg
+                viewBox="0 0 200 200"
+                aria-hidden="true"
+                className="h-[min(86vw,86vh)] w-[min(86vw,86vh)] opacity-92"
+                fill="none"
+              >
+                {/* Rotating calibrated brass focus dial ring */}
+                <g
+                  style={{
+                    transform: `rotate(${ringRotateDeg}deg)`,
+                    transformOrigin: '100px 100px',
+                    transition: 'transform 120ms ease-out',
+                  }}
+                >
+                  <circle
+                    cx="100"
+                    cy="100"
+                    r="88"
+                    stroke="#fbbf24"
+                    strokeOpacity={0.42 + zoomPulse * 0.35}
+                    strokeWidth="0.9"
+                    strokeDasharray="1.5 6.18"
+                  />
+                  <circle
+                    cx="100"
+                    cy="100"
+                    r="86"
+                    stroke="#fbbf24"
+                    strokeOpacity={0.48 + zoomPulse * 0.32}
+                    strokeWidth="0.8"
+                  />
+                </g>
+
+                {/* Breathing optical iris focus ring responding to magnification & zoom impulse */}
+                <g
+                  style={{
+                    transform: `scale(${irisScale}) rotate(${-ringRotateDeg * 0.55}deg)`,
+                    transformOrigin: '100px 100px',
+                    transition: 'transform 140ms ease-out',
+                  }}
+                >
+                  <circle
+                    cx="100"
+                    cy="100"
+                    r="82"
+                    stroke="#38bdf8"
+                    strokeOpacity={0.28 + zoomPulse * 0.45}
+                    strokeWidth={0.55 + zoomPulse * 0.4}
+                    strokeDasharray="3 5"
+                  />
+                  <path
+                    d="M 42 54 A 72 72 0 0 1 68 34 M 158 54 A 72 72 0 0 0 132 34 M 42 146 A 72 72 0 0 0 68 166 M 158 146 A 72 72 0 0 1 132 166"
+                    stroke="#fde68a"
+                    strokeOpacity={0.25 + zoomPulse * 0.5}
+                    strokeWidth="0.7"
+                    strokeLinecap="round"
+                  />
+                </g>
+
+                {/* Fine horizon & meridian tick hairlines leaving center 100% open */}
+                <path
+                  d="M14 100 H36 M164 100 H186 M100 14 V36 M100 164 V186"
+                  stroke="#fde68a"
+                  strokeOpacity="0.45"
+                  strokeWidth="0.65"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M100 20 V24 M100 176 V180 M20 100 H24 M176 100 H180"
+                  stroke="#38bdf8"
+                  strokeOpacity="0.65"
+                  strokeWidth="0.8"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </div>
+
+            {/* Compact top badge + AZM/ALT bars + interactive Magnification Zoom control */}
+            <div className="pointer-events-auto absolute top-[max(0.9rem,env(safe-area-inset-top))] left-[max(1rem,env(safe-area-inset-left))] flex flex-col gap-1.5 rounded-xl border border-amber-300/35 bg-[#07111a]/90 px-3 py-2 shadow-[0_8px_24px_rgba(0,0,0,0.75)]">
+              <div className="flex items-center justify-between gap-3 text-xs font-semibold tracking-wide text-amber-100">
+                <div className="flex items-center gap-2">
+                  <span>🔭</span>
+                  <span>Luneta Astral · {teleZoomVal.toFixed(1)}×</span>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 text-[10px] font-mono text-sky-200/90">
+                <span className="w-8">AZM</span>
+                <div className="relative h-1.5 w-24 overflow-hidden rounded-full bg-slate-800/90 border border-white/10">
+                  <div
+                    className="absolute top-0 h-full w-2.5 -translate-x-1/2 rounded-full bg-amber-300 shadow-[0_0_6px_rgba(252,211,77,0.8)]"
+                    style={{ left: `${50 - reindeerPrompt.telescopeYawNorm * 42}%` }}
+                  />
+                </div>
+              </div>
+              <div className="flex items-center gap-2 text-[10px] font-mono text-sky-200/90">
+                <span className="w-8">ALT</span>
+                <div className="relative h-1.5 w-24 overflow-hidden rounded-full bg-slate-800/90 border border-white/10">
+                  <div
+                    className="absolute top-0 h-full w-2.5 -translate-x-1/2 rounded-full bg-sky-300 shadow-[0_0_6px_rgba(125,211,252,0.8)]"
+                    style={{ left: `${50 + reindeerPrompt.telescopePitchNorm * 42}%` }}
+                  />
+                </div>
+              </div>
+
+              {/* Interactive Zoom Controls (-, Slider, +) */}
+              <div className="mt-0.5 flex items-center gap-1.5 pt-1 border-t border-white/10">
+                <span className="w-8 text-[10px] font-mono text-amber-200/90">ZOOM</span>
+                <button
+                  type="button"
+                  aria-label="Diminuir zoom da luneta"
+                  onClick={() => viewportRef.current?.adjustTelescopeZoom(-2)}
+                  disabled={teleZoomVal <= 4.05}
+                  className="flex h-5 w-5 items-center justify-center rounded border border-amber-300/40 bg-slate-900/90 text-xs font-bold text-amber-200 transition hover:bg-amber-500/20 disabled:opacity-35 cursor-pointer"
+                >
+                  −
+                </button>
+                <input
+                  type="range"
+                  aria-label="Zoom da luneta"
+                  min={4}
+                  max={16}
+                  step={0.5}
+                  value={teleZoomVal}
+                  onChange={(e) => viewportRef.current?.setTelescopeZoom(parseFloat(e.target.value))}
+                  className="h-1.5 w-20 cursor-pointer accent-amber-400"
+                />
+                <button
+                  type="button"
+                  aria-label="Aumentar zoom da luneta"
+                  onClick={() => viewportRef.current?.adjustTelescopeZoom(2)}
+                  disabled={teleZoomVal >= 15.95}
+                  className="flex h-5 w-5 items-center justify-center rounded border border-amber-300/40 bg-slate-900/90 text-xs font-bold text-amber-200 transition hover:bg-amber-500/20 disabled:opacity-35 cursor-pointer"
+                >
+                  +
+                </button>
+              </div>
+              {!isMobile && (
+                <div className="text-[9px] text-sky-200/70">
+                  Scroll do mouse ou teclas + / −
+                </div>
+              )}
+            </div>
+
+            {/* Bottom exit control (plus subtle right-click icon on desktop) */}
+            <div className="pointer-events-none fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] flex items-center justify-center gap-2.5 px-4">
+              <button
+                type="button"
+                onClick={() => {
+                  roletaAudio.playUiClick();
+                  viewportRef.current?.exitTelescope();
+                }}
+                className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-amber-300/60 bg-gradient-to-b from-[#23160d]/95 via-[#101c25]/95 to-[#070f16]/96 px-4 py-2 text-xs sm:text-sm font-bold text-amber-100 shadow-[0_10px_28px_rgba(0,0,0,0.85)] transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+              >
+                {!isMobile && <RightMouseIndicator className="h-6 w-6" />}
+                <span>Sair do Telescópio</span>
+                {!isMobile && (
+                  <kbd className="hidden sm:inline-block rounded border border-amber-300/40 bg-[#06141c] px-1.5 py-0.5 font-mono text-[10px] text-amber-200">
+                    Esc
+                  </kbd>
+                )}
+              </button>
+            </div>
+          </div>
+          );
+        })()}
 
       {/* Desktop Contextual Feed & Pet Toasts */}
       {!isMobile &&
@@ -1634,6 +1889,7 @@ export default function App() {
         !isDomeTransitioning &&
         !settingsOpen &&
         !winner &&
+        !reindeerPrompt.telescopeActive &&
         reindeerPrompt.feedToast && (
           <div
             className={`pointer-events-none fixed inset-x-0 z-20 flex justify-center px-4 transition-all duration-300 ease-out ${
@@ -1650,7 +1906,7 @@ export default function App() {
 
 
       {/* Desktop Click-To-Control Banner (Shown before first click or when mouse is released with Esc) */}
-      {!isMobile && cameraMode === 'firstPerson' && !isDomeTransitioning && !isPointerLocked && !settingsOpen && !winner && (
+      {!isMobile && cameraMode === 'firstPerson' && !isDomeTransitioning && !isPointerLocked && !settingsOpen && !winner && !reindeerPrompt.telescopeActive && (
         <div className="pointer-events-none fixed inset-x-0 bottom-8 z-30 flex justify-center px-4">
           <button
             type="button"

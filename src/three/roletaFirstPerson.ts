@@ -53,15 +53,35 @@ export interface FirstPersonOptions {
   onHitByElfSnowball?: (fromWorldPos: THREE.Vector3) => void;
 }
 
+export interface SeatTargetPose {
+  seatWorldPos: THREE.Vector3;
+  exitWorldPos?: THREE.Vector3;
+  facingYaw: number;
+  basePitch?: number;
+  maxYawOffset?: number;
+  isFireside?: boolean;
+  label?: string;
+}
+
 export interface FirstPersonController {
   setActive: (active: boolean) => void;
   isActive: () => boolean;
+  setTelescopeOverride: (locked: boolean) => void;
+  isTelescopeOverride: () => boolean;
   isMoving: () => boolean;
   isMounted: () => boolean;
   getMountedReindeer: () => AnimatedActor | null;
   findNearbyReindeer: (maxDist?: number) => AnimatedActor | null;
   mountReindeer: (deer: AnimatedActor) => boolean;
   dismountReindeer: () => boolean;
+  isSitting: () => boolean;
+  isSittingFireside: () => boolean;
+  getSeatLabel: () => string | null;
+  sitOnSeat: (pose: SeatTargetPose) => boolean;
+  standUp: (playAudio?: boolean) => boolean;
+  isWarmingAtFire: () => boolean;
+  startWarmingAtFire: (fireWorldPos: THREE.Vector3) => boolean;
+  stopWarmingAtFire: (playAudio?: boolean) => boolean;
   resetPose: () => void;
   getSpawnPose: () => { pos: THREE.Vector3; yaw: number; pitch: number };
   setKey: (code: string, down: boolean) => void;
@@ -243,6 +263,37 @@ export function createFirstPersonController(
   const heldSnowball = new THREE.Mesh(heldBallGeo, snowballMat);
   heldSnowball.position.set(-0.015, 0.045, -0.075);
   mittenGroup.add(heldSnowball);
+
+  // Mirrored left winter sleeve & red mitten (rises cleanly when warming both hands by the campfire)
+  const leftHandGroup = new THREE.Group();
+  const leftRestPos = new THREE.Vector3(-0.38, -0.34, -0.66);
+  leftHandGroup.position.copy(leftRestPos);
+  leftHandGroup.visible = false;
+  handPivot.add(leftHandGroup);
+
+  const leftSleeveMesh = new THREE.Mesh(sleeveGeo, sleeveMat);
+  leftSleeveMesh.position.set(-0.06, -0.14, 0.22);
+  leftSleeveMesh.rotation.set(0.95, 0, 0.28);
+  leftHandGroup.add(leftSleeveMesh);
+
+  const leftCuffMesh = new THREE.Mesh(cuffGeo, furCuffMat);
+  leftCuffMesh.position.set(-0.01, -0.025, 0.055);
+  leftCuffMesh.rotation.set(0.38, 0.22, 0);
+  leftHandGroup.add(leftCuffMesh);
+
+  const leftMittenGroup = new THREE.Group();
+  leftMittenGroup.position.set(0.015, 0.03, -0.025);
+  leftMittenGroup.rotation.set(-0.22, -0.28, -0.14);
+  leftHandGroup.add(leftMittenGroup);
+
+  const leftPalmMesh = new THREE.Mesh(palmGeo, mittenMat);
+  leftPalmMesh.scale.set(0.9, 1.18, 0.68);
+  leftMittenGroup.add(leftPalmMesh);
+
+  const leftThumbMesh = new THREE.Mesh(thumbGeo, mittenMat);
+  leftThumbMesh.position.set(0.065, 0.022, -0.02);
+  leftThumbMesh.rotation.set(-0.35, 0, -0.72);
+  leftMittenGroup.add(leftThumbMesh);
 
   // Festive crunchy carrot cradled in the mitten when picked from the reindeer station
   const carrotOrangeMat = track(
@@ -801,6 +852,7 @@ export function createFirstPersonController(
 
   // --- 4. Player Movement, Aim & Throw State ---
   let active = true;
+  let telescopeOverride = false;
   let yaw = 0;
   let pitch = 0.165;
   const playerPos = new THREE.Vector3(0, groundHeightAt(0, 11.4) + 1.64, 11.4);
@@ -838,7 +890,38 @@ export function createFirstPersonController(
   let hitFlinchRoll = 0;
   let lastElapsed = 0;
 
+  // Sitting (Benches / Log Stools) & Campfire Hand-Warming State
+  let seatedPose: SeatTargetPose | null = null;
+  let seatEyeX = 0;
+  let seatEyeY = 0;
+  let seatEyeZ = 0;
+  let seatAlignActive = false;
+  let seatTargetYaw = 0;
+  let seatTargetPitch = 0.03;
+  let sitGraceTimer = 0;
+
+  let warmingAtFire = false;
+  let warmingBlend = 0;
+  let warmGraceTimer = 0;
+  let warmAlignActive = false;
+  let warmTargetYaw = 0;
+  let warmTargetPitch = -0.22;
+
+  let poseSmoothTimer = 0;
+  const _smoothCamPrev = new THREE.Vector3();
+  const _baseMittenEmissive = new THREE.Color(0x3b070a);
+  const _warmMittenEmissive = new THREE.Color(0x9a3412);
+  const _baseSleeveEmissive = new THREE.Color(0x062412);
+  const _warmSleeveEmissive = new THREE.Color(0x2e1707);
+
   const keysDown = new Set<string>();
+
+  const wrapAngleDelta = (from: number, to: number): number => {
+    let diff = to - from;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    return diff;
+  };
 
   const clearMountedFields = (deer: AnimatedActor) => {
     deer.isMounted = false;
@@ -853,6 +936,17 @@ export function createFirstPersonController(
       clearMountedFields(mountedDeer);
       mountedDeer = null;
     }
+    seatedPose = null;
+    seatAlignActive = false;
+    warmingAtFire = false;
+    warmingBlend = 0;
+    warmAlignActive = false;
+    poseSmoothTimer = 0;
+    leftHandGroup.visible = false;
+    mittenMat.emissive.copy(_baseMittenEmissive);
+    mittenMat.emissiveIntensity = 0.3;
+    sleeveMat.emissive.copy(_baseSleeveEmissive);
+    sleeveMat.emissiveIntensity = 0.28;
     mountBlend = 1;
     rideJumpY = 0;
     rideJumpVelY = 0;
@@ -1153,6 +1247,127 @@ export function createFirstPersonController(
   const RELEASE_TIME = 0.06;
   const THROW_DURATION = 0.24;
 
+  const stopWarmingAtFire = (playAudio = true): boolean => {
+    if (!warmingAtFire) return false;
+    warmingAtFire = false;
+    warmAlignActive = false;
+    if (playAudio) {
+      roletaAudio.playCampfireWarm(false);
+    }
+    return true;
+  };
+
+  const standUp = (playAudio = true): boolean => {
+    if (!seatedPose) return false;
+    const prevSeat = seatedPose;
+    if (warmingAtFire) {
+      stopWarmingAtFire(false);
+    }
+    if (prevSeat.exitWorldPos) {
+      playerPos.x = prevSeat.exitWorldPos.x;
+      playerPos.z = prevSeat.exitWorldPos.z;
+    } else {
+      const fwdX = -Math.sin(prevSeat.facingYaw);
+      const fwdZ = -Math.cos(prevSeat.facingYaw);
+      playerPos.x = prevSeat.seatWorldPos.x + fwdX * 1.24;
+      playerPos.z = prevSeat.seatWorldPos.z + fwdZ * 1.24;
+    }
+    resolveGroundAndObstacles(0);
+    playerPos.y = groundHeightAt(playerPos.x, playerPos.z) + 1.64;
+    velX = 0;
+    velY = 0;
+    velZ = 0;
+    isGrounded = true;
+    jumpQueued = false;
+    seatedPose = null;
+    seatAlignActive = false;
+    poseSmoothTimer = 0.4;
+    if (playAudio) {
+      roletaAudio.playBenchSit(false);
+    }
+    return true;
+  };
+
+  const sitOnSeat = (pose: SeatTargetPose): boolean => {
+    if (!active || telescopeOverride) return false;
+    if (mountedDeer) {
+      dismountReindeer();
+    }
+    if (warmingAtFire) {
+      stopWarmingAtFire(false);
+    }
+    seatedPose = {
+      seatWorldPos: pose.seatWorldPos.clone(),
+      exitWorldPos: pose.exitWorldPos ? pose.exitWorldPos.clone() : undefined,
+      facingYaw: pose.facingYaw,
+      basePitch: pose.basePitch ?? 0.03,
+      maxYawOffset: pose.maxYawOffset ?? 1.55,
+      isFireside: pose.isFireside ?? false,
+      label: pose.label ?? 'Banquinho',
+    };
+    seatEyeX = pose.seatWorldPos.x;
+    seatEyeY = pose.seatWorldPos.y + 0.78;
+    seatEyeZ = pose.seatWorldPos.z;
+    seatTargetYaw = pose.facingYaw;
+    seatTargetPitch = pose.basePitch ?? 0.03;
+    seatAlignActive = true;
+    sitGraceTimer = 0;
+    poseSmoothTimer = 0.45;
+    velX = 0;
+    velY = 0;
+    velZ = 0;
+    isGrounded = true;
+    jumpQueued = false;
+    walkIntensity = 0;
+    roletaAudio.playBenchSit(true);
+    return true;
+  };
+
+  const startWarmingAtFire = (fireWorldPos: THREE.Vector3): boolean => {
+    if (!active || telescopeOverride) return false;
+    if (mountedDeer) {
+      dismountReindeer();
+    }
+    const sittingFireside = Boolean(seatedPose?.isFireside);
+    if (seatedPose && !sittingFireside) {
+      standUp(false);
+    }
+    if (!sittingFireside) {
+      // Glide cleanly to a cozy fireside standing spot around the hearth facing the flames
+      const dx = playerPos.x - fireWorldPos.x;
+      const dz = playerPos.z - fireWorldPos.z;
+      const curDist = Math.hypot(dx, dz);
+      const standRad = 1.66;
+      const dirX = curDist > 0.05 ? dx / curDist : -0.82;
+      const dirZ = curDist > 0.05 ? dz / curDist : 0.57;
+      playerPos.x = fireWorldPos.x + dirX * standRad;
+      playerPos.z = fireWorldPos.z + dirZ * standRad;
+      resolveGroundAndObstacles(0);
+      playerPos.y = groundHeightAt(playerPos.x, playerPos.z) + 1.64;
+      velX = 0;
+      velY = 0;
+      velZ = 0;
+      isGrounded = true;
+      jumpQueued = false;
+      walkIntensity = 0;
+    }
+
+    const eyeRefX = seatedPose ? seatEyeX : playerPos.x;
+    const eyeRefZ = seatedPose ? seatEyeZ : playerPos.z;
+    const lookToFireX = fireWorldPos.x - eyeRefX;
+    const lookToFireZ = fireWorldPos.z - eyeRefZ;
+    warmTargetYaw = Math.atan2(-lookToFireX, -lookToFireZ);
+    warmTargetPitch = seatedPose ? -0.14 : -0.26;
+    warmAlignActive = true;
+    warmGraceTimer = 0;
+    warmingAtFire = true;
+    poseSmoothTimer = 0.46;
+    throwState = 'ready';
+    throwTimer = 0;
+    roletaAudio.playCampfireWarm(true);
+    return true;
+  };
+
   return {
     setActive: (next: boolean) => {
       if (active === next) return;
@@ -1178,7 +1393,12 @@ export function createFirstPersonController(
         jumpQueued = false;
         handEnterProgress = 0;
       } else {
+        telescopeOverride = false;
         dismountReindeer();
+        stopWarmingAtFire(false);
+        standUp(false);
+        warmingBlend = 0;
+        leftHandGroup.visible = false;
         keysDown.clear();
         stickX = 0;
         stickY = 0;
@@ -1189,21 +1409,47 @@ export function createFirstPersonController(
       }
     },
     isActive: () => active,
+    setTelescopeOverride: (locked: boolean) => {
+      telescopeOverride = locked;
+      if (locked) {
+        stopWarmingAtFire(false);
+        standUp(false);
+        keysDown.clear();
+        stickX = 0;
+        stickY = 0;
+        jumpQueued = false;
+        handPivot.visible = false;
+      } else {
+        handPivot.visible = active;
+      }
+    },
+    isTelescopeOverride: () => telescopeOverride,
     isMounted: () => mountedDeer !== null,
     getMountedReindeer: () => mountedDeer,
     findNearbyReindeer,
     mountReindeer,
     dismountReindeer,
+    isSitting: () => seatedPose !== null,
+    isSittingFireside: () => Boolean(seatedPose?.isFireside),
+    getSeatLabel: () => seatedPose?.label ?? null,
+    sitOnSeat,
+    standUp,
+    isWarmingAtFire: () => warmingAtFire,
+    startWarmingAtFire,
+    stopWarmingAtFire,
     isMoving: () =>
-      Math.hypot(stickX, stickY) > 0.08 ||
-      keysDown.has('KeyW') ||
-      keysDown.has('ArrowUp') ||
-      keysDown.has('KeyS') ||
-      keysDown.has('ArrowDown') ||
-      keysDown.has('KeyA') ||
-      keysDown.has('ArrowLeft') ||
-      keysDown.has('KeyD') ||
-      keysDown.has('ArrowRight'),
+      !telescopeOverride &&
+      !seatedPose &&
+      !warmingAtFire &&
+      (Math.hypot(stickX, stickY) > 0.08 ||
+        keysDown.has('KeyW') ||
+        keysDown.has('ArrowUp') ||
+        keysDown.has('KeyS') ||
+        keysDown.has('ArrowDown') ||
+        keysDown.has('KeyA') ||
+        keysDown.has('ArrowLeft') ||
+        keysDown.has('KeyD') ||
+        keysDown.has('ArrowRight')),
     resetPose,
     getSpawnPose: () => ({
       pos: new THREE.Vector3(0, groundHeightAt(0, 11.4) + 1.64, 11.4),
@@ -1219,7 +1465,12 @@ export function createFirstPersonController(
       stickY = THREE.MathUtils.clamp(y, -1, 1);
     },
     triggerJump: () => {
-      if (!active) return;
+      if (!active || telescopeOverride) return;
+      if (warmingAtFire || seatedPose) {
+        if (warmingAtFire) stopWarmingAtFire(true);
+        if (seatedPose) standUp(true);
+        return;
+      }
       jumpQueued = true;
     },
     clearKeys: () => {
@@ -1229,12 +1480,27 @@ export function createFirstPersonController(
       jumpQueued = false;
     },
     applyLookDelta: (dx: number, dy: number) => {
-      if (!active) return;
+      if (!active || telescopeOverride) return;
+      if (Math.abs(dx) > 0.25 || Math.abs(dy) > 0.25) {
+        seatAlignActive = false;
+        warmAlignActive = false;
+      }
       yaw -= dx * 0.0023;
+      if (seatedPose) {
+        const maxOff = seatedPose.maxYawOffset ?? 1.55;
+        if (maxOff < Math.PI - 0.05) {
+          const relYaw = THREE.MathUtils.clamp(
+            wrapAngleDelta(seatedPose.facingYaw, yaw),
+            -maxOff,
+            maxOff
+          );
+          yaw = seatedPose.facingYaw + relYaw;
+        }
+      }
       pitch = THREE.MathUtils.clamp(pitch - dy * 0.0021, -1.22, 1.22);
     },
     triggerThrow: (aimNdcX = 0, aimNdcY = 0) => {
-      if (!active || throwState === 'animating') return;
+      if (!active || telescopeOverride || warmingAtFire || throwState === 'animating') return;
       throwState = 'animating';
       throwTimer = 0;
       snowballReleased = false;
@@ -1258,7 +1524,7 @@ export function createFirstPersonController(
       hitFlinchPitch = THREE.MathUtils.damp(hitFlinchPitch, 0, 12, dt);
       hitFlinchRoll = THREE.MathUtils.damp(hitFlinchRoll, 0, 11, dt);
       // --- A. First-Person WASD Locomotion & Camera Orientation ---
-      if (active) {
+      if (active && !telescopeOverride) {
         let inputFwd = 0;
         let inputRight = 0;
         if (allowInput) {
@@ -1380,6 +1646,82 @@ export function createFirstPersonController(
             THREE.MathUtils.lerp(mountStartPos.z, saddleZ, mEase)
           );
           camera.rotation.set(pitch + hitFlinchPitch, yaw, hitFlinchRoll, 'YXZ');
+        } else if (seatedPose || warmingAtFire) {
+          if (seatedPose) sitGraceTimer += dt;
+          if (warmingAtFire) warmGraceTimer += dt;
+
+          // Auto-exit seated / fire-warming state cleanly on movement or jump input
+          if (allowInput) {
+            const wantsJump = keysDown.has('Space') || jumpQueued;
+            const wantsWalk = len > 0.16;
+            const graceReady = warmingAtFire ? warmGraceTimer > 0.24 : sitGraceTimer > 0.24;
+            if (wantsJump || (wantsWalk && graceReady)) {
+              jumpQueued = false;
+              if (warmingAtFire) {
+                stopWarmingAtFire(!seatedPose);
+              }
+              if (seatedPose) {
+                standUp(true);
+              }
+            }
+          }
+          jumpQueued = false;
+
+          if (warmingAtFire && warmAlignActive) {
+            yaw += wrapAngleDelta(yaw, warmTargetYaw) * (1 - Math.exp(-8.5 * dt));
+            pitch = THREE.MathUtils.damp(pitch, warmTargetPitch, 8.5, dt);
+            if (
+              Math.abs(wrapAngleDelta(yaw, warmTargetYaw)) < 0.01 &&
+              Math.abs(pitch - warmTargetPitch) < 0.01
+            ) {
+              warmAlignActive = false;
+            }
+          } else if (seatedPose && seatAlignActive) {
+            yaw += wrapAngleDelta(yaw, seatTargetYaw) * (1 - Math.exp(-7.5 * dt));
+            pitch = THREE.MathUtils.damp(pitch, seatTargetPitch, 7.5, dt);
+            if (
+              Math.abs(wrapAngleDelta(yaw, seatTargetYaw)) < 0.01 &&
+              Math.abs(pitch - seatTargetPitch) < 0.01
+            ) {
+              seatAlignActive = false;
+            }
+          }
+
+          if (seatedPose) {
+            const maxOff = seatedPose.maxYawOffset ?? 1.55;
+            if (maxOff < Math.PI - 0.05) {
+              const relYaw = THREE.MathUtils.clamp(
+                wrapAngleDelta(seatedPose.facingYaw, yaw),
+                -maxOff,
+                maxOff
+              );
+              yaw = seatedPose.facingYaw + relYaw;
+            }
+          }
+
+          velX = 0;
+          velY = 0;
+          velZ = 0;
+          isGrounded = true;
+          walkIntensity = THREE.MathUtils.damp(walkIntensity, 0, 12, dt);
+
+          const breatheY = Math.sin(elapsed * 1.45) * 0.008;
+          const targetCamX = seatedPose ? seatEyeX : playerPos.x;
+          const targetCamY = (seatedPose ? seatEyeY : playerPos.y) + breatheY;
+          const targetCamZ = seatedPose ? seatEyeZ : playerPos.z;
+
+          if (poseSmoothTimer > 0) {
+            poseSmoothTimer = Math.max(0, poseSmoothTimer - dt);
+            _smoothCamPrev.copy(camera.position);
+            camera.position.set(
+              THREE.MathUtils.damp(_smoothCamPrev.x, targetCamX, 11.5, dt),
+              THREE.MathUtils.damp(_smoothCamPrev.y, targetCamY, 11.5, dt),
+              THREE.MathUtils.damp(_smoothCamPrev.z, targetCamZ, 11.5, dt)
+            );
+          } else {
+            camera.position.set(targetCamX, targetCamY, targetCamZ);
+          }
+          camera.rotation.set(pitch + hitFlinchPitch, yaw, hitFlinchRoll, 'YXZ');
         } else {
           const maxSpeed = (sprinting ? 6.4 : 4.25) * analogScale;
 
@@ -1436,16 +1778,25 @@ export function createFirstPersonController(
 
           const headBobY = Math.sin(walkPhase * 2) * 0.038 * walkIntensity;
           const headBobX = Math.cos(walkPhase) * 0.02 * walkIntensity;
+          const targetCamX = playerPos.x + Math.cos(yaw) * headBobX;
+          const targetCamY = playerPos.y + headBobY;
+          const targetCamZ = playerPos.z - Math.sin(yaw) * headBobX;
 
-          camera.position.set(
-            playerPos.x + Math.cos(yaw) * headBobX,
-            playerPos.y + headBobY,
-            playerPos.z - Math.sin(yaw) * headBobX
-          );
+          if (poseSmoothTimer > 0) {
+            poseSmoothTimer = Math.max(0, poseSmoothTimer - dt);
+            _smoothCamPrev.copy(camera.position);
+            camera.position.set(
+              THREE.MathUtils.damp(_smoothCamPrev.x, targetCamX, 12.5, dt),
+              THREE.MathUtils.damp(_smoothCamPrev.y, targetCamY, 12.5, dt),
+              THREE.MathUtils.damp(_smoothCamPrev.z, targetCamZ, 12.5, dt)
+            );
+          } else {
+            camera.position.set(targetCamX, targetCamY, targetCamZ);
+          }
           camera.rotation.set(pitch + hitFlinchPitch, yaw, hitFlinchRoll, 'YXZ');
         }
 
-        // --- B. First-Person Hand & Snowball Throw Animation ---
+        // --- B. First-Person Hand, Fire-Warming Both Mittens & Snowball Throw Animation ---
         handPivot.visible = allowInput;
         const idleSwayX = Math.sin(elapsed * 1.9) * 0.008;
         const idleSwayY = Math.cos(elapsed * 2.4) * 0.008;
@@ -1541,6 +1892,50 @@ export function createFirstPersonController(
           heldScale = 0.001;
         }
 
+        warmingBlend = THREE.MathUtils.damp(warmingBlend, warmingAtFire ? 1 : 0, 8.5, dt);
+        const warmEase = warmingBlend * warmingBlend * (3 - 2 * warmingBlend);
+        if (warmEase > 0.005) {
+          const rubWave = Math.sin(elapsed * 4.8);
+          const rubBounce = Math.cos(elapsed * 9.6);
+          const fireSway = Math.sin(elapsed * 2.1);
+
+          // Tuck held snowball/carrot away while warming hands over the hearth
+          heldScale *= Math.max(0.001, 1 - warmEase * 1.4);
+
+          const warmRightX = 0.115 + rubWave * 0.014;
+          const warmRightY = -0.185 + rubBounce * 0.009 + fireSway * 0.008;
+          const warmRightZ = -0.56 - Math.sin(elapsed * 2.7) * 0.014;
+          animPosX = THREE.MathUtils.lerp(animPosX, warmRightX - restPos.x, warmEase);
+          animPosY = THREE.MathUtils.lerp(animPosY, warmRightY - restPos.y, warmEase);
+          animPosZ = THREE.MathUtils.lerp(animPosZ, warmRightZ - restPos.z, warmEase);
+          animRotX = THREE.MathUtils.lerp(animRotX, -0.34 + rubBounce * 0.06, warmEase);
+          animRotY = THREE.MathUtils.lerp(animRotY, 0.38 + rubWave * 0.11, warmEase);
+          animRotZ = THREE.MathUtils.lerp(animRotZ, 0.34 + rubWave * 0.08, warmEase);
+
+          leftHandGroup.visible = allowInput && warmEase > 0.01;
+          const warmLeftX = THREE.MathUtils.lerp(leftRestPos.x - 0.12, -0.115 - rubWave * 0.014, warmEase);
+          const warmLeftY = THREE.MathUtils.lerp(leftRestPos.y - 0.16, -0.185 - rubBounce * 0.009 + fireSway * 0.008, warmEase);
+          const warmLeftZ = THREE.MathUtils.lerp(leftRestPos.z + 0.12, -0.56 - Math.sin(elapsed * 2.7 + 0.6) * 0.014, warmEase);
+          leftHandGroup.position.set(warmLeftX, warmLeftY, warmLeftZ);
+          leftHandGroup.rotation.set(
+            THREE.MathUtils.lerp(0.32, -0.34 - rubBounce * 0.06, warmEase),
+            THREE.MathUtils.lerp(0, -0.38 - rubWave * 0.11, warmEase),
+            THREE.MathUtils.lerp(0, -0.34 - rubWave * 0.08, warmEase)
+          );
+
+          const fireFlicker = 0.72 + 0.28 * Math.sin(elapsed * 11.4);
+          mittenMat.emissive.lerpColors(_baseMittenEmissive, _warmMittenEmissive, warmEase * fireFlicker);
+          mittenMat.emissiveIntensity = 0.3 + warmEase * 0.65 * fireFlicker;
+          sleeveMat.emissive.lerpColors(_baseSleeveEmissive, _warmSleeveEmissive, warmEase * fireFlicker);
+          sleeveMat.emissiveIntensity = 0.28 + warmEase * 0.42 * fireFlicker;
+        } else {
+          leftHandGroup.visible = false;
+          mittenMat.emissive.copy(_baseMittenEmissive);
+          mittenMat.emissiveIntensity = 0.3;
+          sleeveMat.emissive.copy(_baseSleeveEmissive);
+          sleeveMat.emissiveIntensity = 0.28;
+        }
+
         if (handEnterProgress < 1) {
           handEnterProgress = Math.min(1, handEnterProgress + dt / 0.34);
         }
@@ -1554,13 +1949,14 @@ export function createFirstPersonController(
           restPos.z + animPosZ + raiseOffsetZ
         );
         handGroup.rotation.set(animRotX + (1 - enterEase) * 0.35, animRotY, animRotZ);
-        const showCarrot = holdingCarrot && !isPettingNow && throwState !== 'animating';
+        const showCarrot = holdingCarrot && !isPettingNow && throwState !== 'animating' && warmEase < 0.35;
         heldCarrotGroup.visible = showCarrot;
         heldCarrotGroup.scale.setScalar(showCarrot ? heldScale : 0.001);
-        heldSnowball.visible = !showCarrot && !isPettingNow && heldScale > 0.02;
-        heldSnowball.scale.setScalar(isPettingNow ? 0.001 : heldScale);
+        heldSnowball.visible = !showCarrot && !isPettingNow && heldScale > 0.04;
+        heldSnowball.scale.setScalar(heldSnowball.visible ? heldScale : 0.001);
       } else {
         handPivot.visible = false;
+        leftHandGroup.visible = false;
       }
 
       // Update uniform time on ribbon material

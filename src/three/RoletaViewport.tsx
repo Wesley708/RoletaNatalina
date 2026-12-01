@@ -55,6 +55,18 @@ import {
   SNOW_GLOBE_RADIUS,
   SNOW_GLOBE_SPHERE_R,
 } from './roletaSnowGlobe';
+import {
+  B612_PLANET_POS,
+  createLittlePrincePlanet,
+  createObservatoryTelescope,
+  createTelescopeZoomFxRig,
+  TELESCOPE_DEFAULT_ZOOM,
+  TELESCOPE_MAX_PITCH_OFFSET,
+  TELESCOPE_MAX_YAW_OFFSET,
+  TELESCOPE_MAX_ZOOM,
+  TELESCOPE_MIN_ZOOM,
+  TELESCOPE_VILLAGE_POS,
+} from './roletaTelescope';
 
 export type RoletaCameraMode = 'firstPerson' | 'outside';
 export type RoletaQualityMode = 'medium' | 'high';
@@ -246,6 +258,11 @@ export const ELF_GAMEPLAY_TIPS: Array<{ icon: string; title: string; text: strin
     title: 'Exploração & Lareira',
     text: 'Siga a estrada de tijolos e pedras até a fogueira central para ver duendes assando guloseimas e contando histórias de Natal!',
   },
+  {
+    icon: '🔭',
+    title: 'Telescópio & Pequeno Príncipe',
+    text: 'Visite o telescópio de latão na colina sudoeste e aperte o Botão Direito! Você pode girar um pouquinho a luneta e espiar o planetinha do Pequeno Príncipe e a Rosa conversando!',
+  },
 ];
 
 export const OWL_CHRISTMAS_TRIVIA: Array<{ icon: string; title: string; text: string }> = [
@@ -343,6 +360,9 @@ export interface RoletaViewportHandle {
   toggleMountReindeer: () => void;
   interactCarrotOrReindeer: () => void;
   dismissElfTip: () => void;
+  exitTelescope: () => void;
+  adjustTelescopeZoom: (delta: number) => void;
+  setTelescopeZoom: (zoom: number) => void;
   shakeGlobe: (impulse?: number) => void;
   enterFirstPerson: (capturePointer?: boolean) => void;
   setUiBlocked: (blocked: boolean) => void;
@@ -364,6 +384,12 @@ export interface ReindeerPromptInfo {
   aimedElf: boolean;
   aimedOwl: boolean;
   aimedSnowman: boolean;
+  aimedTelescope: boolean;
+  telescopeActive: boolean;
+  telescopeYawNorm: number;
+  telescopePitchNorm: number;
+  telescopeZoom?: number;
+  telescopeZoomPulse?: number;
   hoverHint: string | null;
   feedToast: string | null;
 }
@@ -418,6 +444,9 @@ const _transUp = new THREE.Vector3(0, 1, 0);
 const _globeWorldCenter = new THREE.Vector3();
 const _raycaster = new THREE.Raycaster();
 const _pointer = new THREE.Vector2();
+const _teleEyeWorld = new THREE.Vector3();
+const _teleCamQuat = new THREE.Quaternion();
+const _teleEuler = new THREE.Euler(0, 0, 0, 'YXZ');
 
 /** Smooth continuous snow ground height function with natural winter micro-contours */
 function groundHeightAt(x: number, z: number): number {
@@ -519,6 +548,9 @@ export const RoletaViewport = forwardRef<RoletaViewportHandle, RoletaViewportPro
       toggleMountReindeer: () => void;
       interactCarrotOrReindeer: () => void;
       dismissElfTip: () => void;
+      exitTelescope: () => void;
+      adjustTelescopeZoom: (delta: number) => void;
+      setTelescopeZoom: (zoom: number) => void;
       shakeGlobe: (impulse?: number) => void;
       enterFirstPerson: (capturePointer?: boolean) => void;
       requestPointerLock: () => void;
@@ -537,6 +569,9 @@ export const RoletaViewport = forwardRef<RoletaViewportHandle, RoletaViewportPro
       toggleMountReindeer: () => actionsRef.current?.toggleMountReindeer(),
       interactCarrotOrReindeer: () => actionsRef.current?.interactCarrotOrReindeer(),
       dismissElfTip: () => actionsRef.current?.dismissElfTip(),
+      exitTelescope: () => actionsRef.current?.exitTelescope(),
+      adjustTelescopeZoom: (delta) => actionsRef.current?.adjustTelescopeZoom(delta),
+      setTelescopeZoom: (zoom) => actionsRef.current?.setTelescopeZoom(zoom),
       shakeGlobe: (impulse) => actionsRef.current?.shakeGlobe(impulse),
       enterFirstPerson: (capturePointer) => actionsRef.current?.enterFirstPerson(capturePointer),
       setUiBlocked: (blocked) => actionsRef.current?.setUiBlocked(blocked),
@@ -659,6 +694,8 @@ export const RoletaViewport = forwardRef<RoletaViewportHandle, RoletaViewportPro
         400
       );
       camera.position.set(0, 3.65, 10.45);
+      const telescopeZoomFx = createTelescopeZoomFxRig();
+      camera.add(telescopeZoomFx.group);
       scene.add(camera);
 
       const auroraSky = createAuroraSky(0x071923, {
@@ -1240,6 +1277,52 @@ export const RoletaViewport = forwardRef<RoletaViewportHandle, RoletaViewportPro
       dioramaGroup.add(sign.group);
       extraTextures.push(...sign.textures);
       markSpot(signX, signZ, 2.4, 0.32);
+
+      // 3B. Brass & Mahogany Observatory Telescope + Little Prince's Planet (Asteroid B-612)
+      const teleX = TELESCOPE_VILLAGE_POS.x;
+      const teleZ = TELESCOPE_VILLAGE_POS.z;
+      const teleY = groundHeightAt(teleX, teleZ) - 0.02;
+      const telescope = createObservatoryTelescope(sharedMats, isLow);
+      telescope.group.position.set(teleX, teleY, teleZ);
+      dioramaGroup.add(telescope.group);
+      markSpot(teleX, teleZ, 3.2, 0.92);
+
+      const littlePrincePlanet = createLittlePrincePlanet(isLow);
+      littlePrincePlanet.group.position.copy(B612_PLANET_POS);
+      scene.add(littlePrincePlanet.group);
+
+      dioramaGroup.updateMatrixWorld(true);
+      const telePivotWorldPos = new THREE.Vector3();
+      telescope.altitudePivot.getWorldPosition(telePivotWorldPos);
+      const teleDirVec = new THREE.Vector3()
+        .subVectors(B612_PLANET_POS, telePivotWorldPos)
+        .normalize();
+      const teleBaseYaw = Math.atan2(-teleDirVec.x, -teleDirVec.z);
+      const teleBasePitch = THREE.MathUtils.clamp(
+        Math.asin(THREE.MathUtils.clamp(teleDirVec.y, -0.95, 0.95)),
+        -1.2,
+        1.2
+      );
+      littlePrincePlanet.group.lookAt(telePivotWorldPos);
+
+      let teleActive = false;
+      let teleBlend = 0;
+      let teleZoom = TELESCOPE_DEFAULT_ZOOM;
+      let teleTargetZoom = TELESCOPE_DEFAULT_ZOOM;
+      let teleZoomPulse = 0;
+      let teleZoomDir = 1;
+      let teleRelYaw = 0.025;
+      let teleRelPitch = -0.015;
+      let teleTargetRelYaw = 0.025;
+      let teleTargetRelPitch = -0.015;
+      let teleStickX = 0;
+      let teleStickY = 0;
+      const teleKeysDown = new Set<string>();
+      const teleSavedPos = new THREE.Vector3();
+      const teleSavedQuat = new THREE.Quaternion();
+      let teleDragging = false;
+      let teleLastDrag = { x: 0, y: 0 };
+      telescope.setAimAngles(teleBaseYaw + teleRelYaw, teleBasePitch + teleRelPitch);
 
       // === ZONE 2: HERO ROLETA PLAZA (BREATHABLE FRAMING) ===
       // 4. Right Wheel Flank: Ceremonial Brass Drum + Rhythm Elf
@@ -3856,6 +3939,12 @@ uniform float uWhipZ;`
       let lastPromptAimedElf = false;
       let lastPromptAimedOwl = false;
       let lastPromptAimedSnowman = false;
+      let lastPromptAimedTelescope = false;
+      let lastPromptTelescopeActive = false;
+      let lastPromptTelescopeYaw = 0;
+      let lastPromptTelescopePitch = 0;
+      let lastPromptTelescopeZoom = TELESCOPE_DEFAULT_ZOOM;
+      let lastPromptTelescopeZoomPulse = 0;
       let lastPromptHoverHint: string | null = null;
       let unlockedHoverHint: string | null = null;
 
@@ -3873,7 +3962,13 @@ uniform float uWhipZ;`
         aimedOwl: boolean,
         aimedSnowman: boolean,
         hoverHint: string | null,
-        feedToast: string | null
+        feedToast: string | null,
+        aimedTelescope = false,
+        telescopeActive = false,
+        telescopeYawNorm = 0,
+        telescopePitchNorm = 0,
+        telescopeZoom = TELESCOPE_DEFAULT_ZOOM,
+        telescopeZoomPulse = 0
       ) => {
         if (
           nearbyName === lastPromptNearby &&
@@ -3888,6 +3983,12 @@ uniform float uWhipZ;`
           aimedElf === lastPromptAimedElf &&
           aimedOwl === lastPromptAimedOwl &&
           aimedSnowman === lastPromptAimedSnowman &&
+          aimedTelescope === lastPromptAimedTelescope &&
+          telescopeActive === lastPromptTelescopeActive &&
+          telescopeYawNorm === lastPromptTelescopeYaw &&
+          telescopePitchNorm === lastPromptTelescopePitch &&
+          telescopeZoom === lastPromptTelescopeZoom &&
+          telescopeZoomPulse === lastPromptTelescopeZoomPulse &&
           hoverHint === lastPromptHoverHint &&
           feedToast === lastPromptFeedToast
         ) {
@@ -3905,6 +4006,12 @@ uniform float uWhipZ;`
         lastPromptAimedElf = aimedElf;
         lastPromptAimedOwl = aimedOwl;
         lastPromptAimedSnowman = aimedSnowman;
+        lastPromptAimedTelescope = aimedTelescope;
+        lastPromptTelescopeActive = telescopeActive;
+        lastPromptTelescopeYaw = telescopeYawNorm;
+        lastPromptTelescopePitch = telescopePitchNorm;
+        lastPromptTelescopeZoom = telescopeZoom;
+        lastPromptTelescopeZoomPulse = telescopeZoomPulse;
         lastPromptHoverHint = hoverHint;
         lastPromptFeedToast = feedToast;
         onReindeerPromptChangeRef.current?.({
@@ -3920,6 +4027,12 @@ uniform float uWhipZ;`
           aimedElf,
           aimedOwl,
           aimedSnowman,
+          aimedTelescope,
+          telescopeActive,
+          telescopeYawNorm,
+          telescopePitchNorm,
+          telescopeZoom,
+          telescopeZoomPulse,
           hoverHint,
           feedToast,
         });
@@ -4042,6 +4155,20 @@ uniform float uWhipZ;`
           }
         }
         return { snowman: null, distance: Infinity };
+      };
+
+      const findAimedTelescope = (
+        aimNdcX = 0,
+        aimNdcY = 0,
+        maxDist = 4.6
+      ): { hit: boolean; distance: number } => {
+        _pointer.set(aimNdcX, aimNdcY);
+        _raycaster.setFromCamera(_pointer, camera);
+        const hits = _raycaster.intersectObjects(telescope.pickTargets, true);
+        if (hits.length > 0 && hits[0].distance <= maxDist) {
+          return { hit: true, distance: hits[0].distance };
+        }
+        return { hit: false, distance: Infinity };
       };
 
       let elfTipIndex = 0;
@@ -4336,9 +4463,89 @@ uniform float uWhipZ;`
         return false;
       };
 
+      const setTelescopeZoomLevel = (nextZoom: number, playAudio = true) => {
+        const clamped = THREE.MathUtils.clamp(nextZoom, TELESCOPE_MIN_ZOOM, TELESCOPE_MAX_ZOOM);
+        if (Math.abs(clamped - teleTargetZoom) < 0.01) return;
+        teleZoomDir = clamped >= teleTargetZoom ? 1 : -1;
+        teleTargetZoom = clamped;
+        teleZoomPulse = Math.min(1, teleZoomPulse + 0.85);
+        if (playAudio && teleActive) {
+          const norm = (clamped - TELESCOPE_MIN_ZOOM) / (TELESCOPE_MAX_ZOOM - TELESCOPE_MIN_ZOOM);
+          roletaAudio.playTelescopeZoom(teleZoomDir > 0, norm);
+        }
+      };
+
+      const enterTelescope = (): boolean => {
+        if (!firstPerson.isActive() || teleActive || uiBlockedRef.current || domeTransition.active) {
+          return false;
+        }
+        if (firstPerson.isMounted()) {
+          firstPerson.dismountReindeer();
+        }
+        dismissElfTip();
+        teleActive = true;
+        teleZoom = TELESCOPE_DEFAULT_ZOOM;
+        teleTargetZoom = TELESCOPE_DEFAULT_ZOOM;
+        teleZoomPulse = 0.72;
+        teleZoomDir = 1;
+        teleSavedPos.copy(camera.position);
+        teleSavedQuat.copy(camera.quaternion);
+        teleTargetRelYaw = 0.025;
+        teleTargetRelPitch = -0.015;
+        teleRelYaw = 0.025;
+        teleRelPitch = -0.015;
+        telescope.setAimAngles(teleBaseYaw + teleRelYaw, teleBasePitch + teleRelPitch);
+        firstPerson.setTelescopeOverride(true);
+        littlePrincePlanet.resetDialogue();
+        roletaAudio.unlock();
+        roletaAudio.playTelescopeZoom(true, 0.45);
+        return true;
+      };
+
+      const exitTelescope = (immediate = false) => {
+        if (!teleActive && teleBlend <= 0.002 && !immediate) return;
+        teleActive = false;
+        teleDragging = false;
+        teleStickX = 0;
+        teleStickY = 0;
+        teleZoomPulse = 0;
+        telescopeZoomFx.update(0, 0, 1, 0);
+        teleKeysDown.clear();
+        snowGlobe.glassDome.visible = true;
+        telescope.opticalTubeGroup.visible = true;
+        if (immediate) {
+          teleBlend = 0;
+          teleZoom = TELESCOPE_DEFAULT_ZOOM;
+          teleTargetZoom = TELESCOPE_DEFAULT_ZOOM;
+          camera.fov = baseCameraFov;
+          camera.updateProjectionMatrix();
+          firstPerson.setTelescopeOverride(false);
+        }
+      };
+
+      const applyTelescopeLookDelta = (dx: number, dy: number) => {
+        const zoomPanScale = 8.0 / Math.max(4.0, teleZoom);
+        const sens = lookSensitivityRef.current * zoomPanScale;
+        teleTargetRelYaw = THREE.MathUtils.clamp(
+          teleTargetRelYaw - dx * 0.00055 * sens,
+          -TELESCOPE_MAX_YAW_OFFSET,
+          TELESCOPE_MAX_YAW_OFFSET
+        );
+        teleTargetRelPitch = THREE.MathUtils.clamp(
+          teleTargetRelPitch - dy * 0.00055 * sens,
+          -TELESCOPE_MAX_PITCH_OFFSET,
+          TELESCOPE_MAX_PITCH_OFFSET
+        );
+      };
+
       const tryInteractCarrotOrReindeer = (aimNdcX = 0, aimNdcY = 0): boolean => {
         if (!firstPerson.isActive() || uiBlockedRef.current || domeTransition.active) {
           return false;
+        }
+        if (teleActive) {
+          exitTelescope(false);
+          roletaAudio.playUiClick();
+          return true;
         }
         if (firstPerson.isMounted()) {
           return tryToggleMountReindeer(aimNdcX, aimNdcY);
@@ -4349,6 +4556,7 @@ uniform float uWhipZ;`
         const { elf: aimedElf, distance: aimedElfDist } = findAimedElf(aimNdcX, aimNdcY, 4.2);
         const { owl: aimedOwl, distance: aimedOwlDist } = findAimedOwl(aimNdcX, aimNdcY, 6.2);
         const { snowman: aimedSnowman, distance: aimedSnowmanDist } = findAimedSnowman(aimNdcX, aimNdcY, 4.6);
+        const { hit: aimedTeleHit, distance: aimedTeleDist } = findAimedTelescope(aimNdcX, aimNdcY, 4.6);
         const isLookingStation = isPlayerLookingAtCarrotStation(aimNdcX, aimNdcY);
 
         _pointer.set(aimNdcX, aimNdcY);
@@ -4360,9 +4568,14 @@ uniform float uWhipZ;`
             : isLookingStation ? 3.6 : Infinity;
 
         // Player must be aiming directly at an interactable element
-        const minDist = Math.min(aimedDeerDist, aimedPetDist, aimedElfDist, aimedOwlDist, aimedSnowmanDist, stationHitDist);
+        const minDist = Math.min(aimedDeerDist, aimedPetDist, aimedElfDist, aimedOwlDist, aimedSnowmanDist, aimedTeleDist, stationHitDist);
         if (!isFinite(minDist)) {
           return false;
+        }
+
+        // 0. Aimed Telescope -> Enter optical telescope view
+        if (aimedTeleHit && aimedTeleDist === minDist) {
+          return enterTelescope();
         }
 
         // 1. Aimed Elf -> Give gameplay tip with speech bubble
@@ -4442,6 +4655,40 @@ uniform float uWhipZ;`
 
         if (firstPerson.isActive()) {
           renderer.domElement.focus?.();
+
+          if (teleActive) {
+            if (e.pointerType !== 'touch') {
+              const isLocked = document.pointerLockElement === renderer.domElement;
+              if (e.button === 2) {
+                exitTelescope(false);
+                roletaAudio.playUiClick();
+                return;
+              }
+              if (e.button === 0) {
+                teleDragging = true;
+                teleLastDrag = { x: e.clientX, y: e.clientY };
+                if (!isLocked) {
+                  try {
+                    const lockPromise = renderer.domElement.requestPointerLock?.() as unknown as
+                      | Promise<void>
+                      | undefined;
+                    if (lockPromise && typeof lockPromise.catch === 'function') {
+                      lockPromise.catch(() => {});
+                    }
+                  } catch {
+                    // Ignore pointer lock rejection in sandboxed iframes
+                  }
+                }
+              }
+              return;
+            }
+            if (lookPointerId === null) {
+              lookPointerId = e.pointerId;
+              teleDragging = true;
+              teleLastDrag = { x: e.clientX, y: e.clientY };
+            }
+            return;
+          }
 
           // Mouse on Desktop: right-click picks/feeds carrots or mounts/dismounts nearby reindeer; left-click locks or throws snowball
           if (e.pointerType !== 'touch') {
@@ -4541,6 +4788,10 @@ uniform float uWhipZ;`
         '#ec4899',
         '<path d="M16 22.5s-5.2-3.3-5.2-6.8a3 3 0 0 1 5.2-2 3 3 0 0 1 5.2 2c0 3.5-5.2 6.8-5.2 6.8z" fill="#f43f5e" stroke="#090d16" stroke-width="1.3"/>'
       );
+      const TELESCOPE_HOVER_CURSOR = makeCustomCursor(
+        '#38bdf8',
+        '<rect x="8.5" y="13.5" width="12.5" height="4.8" rx="1.4" transform="rotate(-24 15 16)" fill="#fde047" stroke="#090d16" stroke-width="1.2"/><circle cx="22.5" cy="11.8" r="2.2" fill="#38bdf8" stroke="#090d16" stroke-width="1.1"/><path d="M13.5 18.2l-2.5 5M15.5 18.2l2.5 5" stroke="#e2e8f0" stroke-width="1.5" stroke-linecap="round"/>'
+      );
 
       const onPointerMove = (e: PointerEvent) => {
         const rect = renderer.domElement.getBoundingClientRect();
@@ -4551,6 +4802,7 @@ uniform float uWhipZ;`
         if (uiBlockedRef.current || domeTransition.active) {
           renderer.domElement.style.cursor = domeTransition.active ? 'default' : '';
           isDraggingLook = false;
+          teleDragging = false;
           isDragShaking = false;
           unlockedHoverHint = null;
           return;
@@ -4559,6 +4811,25 @@ uniform float uWhipZ;`
         if (firstPerson.isActive()) {
           const isLocked = document.pointerLockElement === renderer.domElement;
           const sens = lookSensitivityRef.current;
+          if (teleActive) {
+            if (isLocked) {
+              applyTelescopeLookDelta(e.movementX, e.movementY);
+              renderer.domElement.style.cursor = 'crosshair';
+            } else if (
+              teleDragging &&
+              (e.pointerType !== 'touch' || lookPointerId === null || e.pointerId === lookPointerId)
+            ) {
+              const dx = e.clientX - teleLastDrag.x;
+              const dy = e.clientY - teleLastDrag.y;
+              teleLastDrag = { x: e.clientX, y: e.clientY };
+              applyTelescopeLookDelta(dx * 1.45, dy * 1.45);
+              renderer.domElement.style.cursor = 'grabbing';
+            } else {
+              renderer.domElement.style.cursor = 'grab';
+            }
+            unlockedHoverHint = null;
+            return;
+          }
           if (isLocked) {
             firstPerson.applyLookDelta(e.movementX * sens, e.movementY * sens);
             renderer.domElement.style.cursor = isScreenRevealOpen() ? 'pointer' : 'crosshair';
@@ -4588,6 +4859,7 @@ uniform float uWhipZ;`
                 const { owl: hoverOwl, distance: dOwl } = findAimedOwl(pointerNdcX, pointerNdcY, 6.2);
                 const { snowman: hoverSnowman, distance: dSnow } = findAimedSnowman(pointerNdcX, pointerNdcY, 4.6);
                 const { elf: hoverElf, distance: dElf } = findAimedElf(pointerNdcX, pointerNdcY, 4.2);
+                const { hit: hoverTele, distance: dTele } = findAimedTelescope(pointerNdcX, pointerNdcY, 4.6);
                 const { animal: hoverPet, distance: dPet } = findAimedPettableAnimal(pointerNdcX, pointerNdcY, 3.7);
                 const { deer: hoverDeer, distance: dDeer } = findAimedReindeer(pointerNdcX, pointerNdcY, 4.5);
                 let dStation = Infinity;
@@ -4599,10 +4871,13 @@ uniform float uWhipZ;`
                     dStation = stHits[0].distance;
                   }
                 }
-                const minD = Math.min(dOwl, dSnow, dElf, dPet, dDeer, dStation);
+                const minD = Math.min(dOwl, dSnow, dElf, dTele, dPet, dDeer, dStation);
                 if (!isFinite(minD)) {
                   renderer.domElement.style.cursor = 'default';
                   unlockedHoverHint = null;
+                } else if (hoverTele && dTele === minD) {
+                  renderer.domElement.style.cursor = TELESCOPE_HOVER_CURSOR;
+                  unlockedHoverHint = 'Usar Telescópio';
                 } else if (hoverOwl && dOwl === minD) {
                   renderer.domElement.style.cursor = OWL_HOVER_CURSOR;
                   unlockedHoverHint = 'Curiosidade de Natal';
@@ -4700,6 +4975,7 @@ uniform float uWhipZ;`
           return;
         }
         if (firstPerson.isActive()) {
+          teleDragging = false;
           if (lookPointerId === null || e.pointerId === lookPointerId) {
             isDraggingLook = false;
             lookPointerId = null;
@@ -4804,7 +5080,27 @@ uniform float uWhipZ;`
         if (e.code === 'Space' && firstPerson.isActive()) {
           e.preventDefault();
         }
+        if (teleActive && firstPerson.isActive() && !domeTransition.active) {
+          if (e.code === 'Equal' || e.code === 'NumpadAdd' || e.code === 'KeyE') {
+            e.preventDefault();
+            setTelescopeZoomLevel(teleTargetZoom + 1.5);
+          } else if (e.code === 'Minus' || e.code === 'NumpadSubtract' || e.code === 'KeyQ') {
+            e.preventDefault();
+            setTelescopeZoomLevel(teleTargetZoom - 1.5);
+          }
+        }
+        teleKeysDown.add(e.code);
         firstPerson.setKey(e.code, true);
+      };
+
+      const onWheel = (e: WheelEvent) => {
+        if (!teleActive || uiBlockedRef.current || !firstPerson.isActive() || domeTransition.active) {
+          return;
+        }
+        e.preventDefault();
+        roletaAudio.unlock();
+        const step = e.deltaY < 0 ? 1.5 : -1.5;
+        setTelescopeZoomLevel(teleTargetZoom + step);
       };
 
       const onPointerLockError = () => {
@@ -4812,16 +5108,20 @@ uniform float uWhipZ;`
       };
 
       const onKeyUp = (e: KeyboardEvent) => {
+        teleKeysDown.delete(e.code);
         firstPerson.setKey(e.code, false);
       };
 
       const onWindowBlur = () => {
+        teleKeysDown.clear();
         firstPerson.clearKeys();
         isDraggingLook = false;
+        teleDragging = false;
         lookPointerId = null;
       };
 
       renderer.domElement.addEventListener('pointerdown', onPointerDown);
+      renderer.domElement.addEventListener('wheel', onWheel, { passive: false });
       window.addEventListener('pointermove', onPointerMove);
       window.addEventListener('pointerup', onPointerUp);
       window.addEventListener('pointercancel', onPointerUp);
@@ -4838,7 +5138,7 @@ uniform float uWhipZ;`
         const h = container.clientHeight;
         if (w <= 0 || h <= 0) return;
         baseCameraFov = computeResponsiveFov(w, h);
-        camera.fov = domeTransition.active ? camera.fov : baseCameraFov;
+        camera.fov = domeTransition.active || teleActive || teleBlend > 0.002 ? camera.fov : baseCameraFov;
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
         renderer.setSize(w, h);
@@ -9153,12 +9453,91 @@ uniform float uWhipZ;`
           keyLight.shadow.autoUpdate = true;
         }
 
-        // 5. First-person locomotion & snowball simulation OR OrbitControls preset transitions
+        // 5. First-person locomotion & snowball simulation OR Telescope optical zoom/pan
+        if (teleActive && !uiBlockedRef.current && firstPerson.isActive() && !domeTransition.active) {
+          let panYawInput = 0;
+          let panPitchInput = 0;
+          if (teleKeysDown.has('ArrowLeft') || teleKeysDown.has('KeyA')) panYawInput += 1;
+          if (teleKeysDown.has('ArrowRight') || teleKeysDown.has('KeyD')) panYawInput -= 1;
+          if (teleKeysDown.has('ArrowUp') || teleKeysDown.has('KeyW')) panPitchInput += 1;
+          if (teleKeysDown.has('ArrowDown') || teleKeysDown.has('KeyS')) panPitchInput -= 1;
+          panYawInput -= teleStickX;
+          panPitchInput += teleStickY;
+
+          if (Math.abs(panYawInput) > 0.01 || Math.abs(panPitchInput) > 0.01) {
+            const zoomPanScale = 8.0 / Math.max(4.0, teleZoom);
+            const rate = 0.24 * lookSensitivityRef.current * zoomPanScale;
+            teleTargetRelYaw = THREE.MathUtils.clamp(
+              teleTargetRelYaw + panYawInput * rate * dt,
+              -TELESCOPE_MAX_YAW_OFFSET,
+              TELESCOPE_MAX_YAW_OFFSET
+            );
+            teleTargetRelPitch = THREE.MathUtils.clamp(
+              teleTargetRelPitch + panPitchInput * rate * dt,
+              -TELESCOPE_MAX_PITCH_OFFSET,
+              TELESCOPE_MAX_PITCH_OFFSET
+            );
+          }
+        }
+
+        teleZoom = THREE.MathUtils.damp(teleZoom, teleTargetZoom, 8.5, dt);
+        const zoomSettling = Math.abs(teleTargetZoom - teleZoom) > 0.08;
+        teleZoomPulse = THREE.MathUtils.damp(
+          teleZoomPulse,
+          teleActive && zoomSettling ? 1.0 : 0.0,
+          zoomSettling ? 14 : 4.8,
+          dt
+        );
+
+        teleRelYaw = THREE.MathUtils.damp(teleRelYaw, teleTargetRelYaw, 14, dt);
+        teleRelPitch = THREE.MathUtils.damp(teleRelPitch, teleTargetRelPitch, 14, dt);
+        const worldTeleYaw = teleBaseYaw + teleRelYaw;
+        const worldTelePitch = teleBasePitch + teleRelPitch;
+        telescope.setAimAngles(worldTeleYaw, worldTelePitch);
+
+        teleBlend = THREE.MathUtils.damp(teleBlend, teleActive ? 1 : 0, teleActive ? 9 : 11, dt);
+        if (!teleActive && teleBlend > 0 && teleBlend <= 0.002) {
+          teleBlend = 0;
+          if (firstPerson.isActive()) {
+            camera.position.copy(teleSavedPos);
+            camera.quaternion.copy(teleSavedQuat);
+          }
+          camera.fov = baseCameraFov;
+          camera.updateProjectionMatrix();
+          snowGlobe.glassDome.visible = true;
+          telescope.opticalTubeGroup.visible = true;
+          firstPerson.setTelescopeOverride(false);
+        }
+
         firstPerson.update(
           dt,
           totalElapsed,
           !uiBlockedRef.current
         );
+
+        if (firstPerson.isActive() && (teleActive || teleBlend > 0.002)) {
+          dioramaGroup.updateMatrixWorld();
+          telescope.eyepieceAnchor.getWorldPosition(_teleEyeWorld);
+          const focusBreathRoll = teleActive ? Math.sin(totalElapsed * 15.0) * teleZoomPulse * 0.007 : 0;
+          _teleEuler.set(worldTelePitch, worldTeleYaw, focusBreathRoll, 'YXZ');
+          _teleCamQuat.setFromEuler(_teleEuler);
+
+          const easeBlend = teleBlend * teleBlend * (3 - 2 * teleBlend);
+          camera.position.lerpVectors(teleSavedPos, _teleEyeWorld, easeBlend);
+          camera.quaternion.slerpQuaternions(teleSavedQuat, _teleCamQuat, easeBlend);
+
+          const zoomedFov = baseCameraFov / Math.max(TELESCOPE_MIN_ZOOM, teleZoom);
+          const nextTeleFov = THREE.MathUtils.lerp(baseCameraFov, zoomedFov, easeBlend);
+          if (Math.abs(camera.fov - nextTeleFov) > 0.01) {
+            camera.fov = nextTeleFov;
+            camera.updateProjectionMatrix();
+          }
+          telescope.opticalTubeGroup.visible = easeBlend < 0.72;
+          snowGlobe.glassDome.visible = !(teleActive && easeBlend > 0.45);
+        }
+
+        telescopeZoomFx.update(dt, teleActive ? teleZoomPulse : 0, teleZoomDir, teleBlend);
+        littlePrincePlanet.update(dt, totalElapsed, teleActive && teleBlend > 0.35);
 
         if (activeTipActor && activeTipTimer > 0) {
           camera.getWorldPosition(_petCamLocal);
@@ -9198,10 +9577,41 @@ uniform float uWhipZ;`
 
         const hasCarrotNow = firstPerson.hasCarrot();
         if (firstPerson.isActive() && !uiBlockedRef.current && !domeTransition.active && !isScreenRevealOpen()) {
+          if (teleActive || teleBlend > 0.02) {
+            telescope.setHighlight(false, totalElapsed);
+            hitchStation.setHighlight(false, totalElapsed);
+            const yawNorm = Math.round((teleRelYaw / TELESCOPE_MAX_YAW_OFFSET) * 50) / 50;
+            const pitchNorm = Math.round((teleRelPitch / TELESCOPE_MAX_PITCH_OFFSET) * 50) / 50;
+            const zoomNow = Math.round(teleZoom * 10) / 10;
+            const zoomPulseNow = teleZoomPulse > 0.03 ? Math.round(teleZoomPulse * 20) / 20 : 0;
+            emitReindeerPrompt(
+              null,
+              null,
+              false,
+              hasCarrotNow,
+              false,
+              0,
+              0,
+              null,
+              null,
+              false,
+              false,
+              false,
+              null,
+              activeFeedToast,
+              false,
+              teleActive,
+              yawNorm,
+              pitchNorm,
+              zoomNow,
+              zoomPulseNow
+            );
+          } else {
           const isPointerLockedNow = document.pointerLockElement === renderer.domElement;
           const curHoverHint = isPointerLockedNow ? null : unlockedHoverHint;
           const mounted = firstPerson.getMountedReindeer();
           if (mounted) {
+            telescope.setHighlight(false, totalElapsed);
             hitchStation.setHighlight(false, totalElapsed);
             if (mounted !== lastMountedActor) {
               lastMountedActor = mounted;
@@ -9238,13 +9648,15 @@ uniform float uWhipZ;`
             const { elf: aimedElf, distance: dElf } = findAimedElf(0, 0, 4.2);
             const { owl: aimedOwl, distance: dOwl } = findAimedOwl(0, 0, 6.2);
             const { snowman: aimedSnowman, distance: dSnowman } = findAimedSnowman(0, 0, 4.6);
+            const { hit: aimedTeleHit, distance: dTele } = findAimedTelescope(0, 0, 4.6);
             const dStation = nearStation ? 3.6 : Infinity;
-            const minDist = Math.min(dPet, dDeer, dElf, dOwl, dSnowman, dStation);
+            const minDist = Math.min(dPet, dDeer, dElf, dOwl, dSnowman, dTele, dStation);
             const petKind: 'fox' | 'bunny' | null =
               aimedPet?.kind === 'fox' || aimedPet?.kind === 'bunny' ? aimedPet.kind : null;
             const petLabel =
               petKind === 'fox' ? 'a raposa' : petKind === 'bunny' ? 'o coelho' : null;
             hitchStation.setHighlight(!hasCarrotNow && nearStation, totalElapsed);
+            telescope.setHighlight(aimedTeleHit && dTele === minDist, totalElapsed);
 
             if (!isFinite(minDist)) {
               emitReindeerPrompt(
@@ -9262,6 +9674,24 @@ uniform float uWhipZ;`
                 false,
                 curHoverHint,
                 activeFeedToast
+              );
+            } else if (aimedTeleHit && dTele === minDist) {
+              emitReindeerPrompt(
+                null,
+                null,
+                false,
+                hasCarrotNow,
+                false,
+                0,
+                0,
+                null,
+                null,
+                false,
+                false,
+                false,
+                curHoverHint,
+                activeFeedToast,
+                true
               );
             } else if (aimedElf && dElf === minDist) {
               emitReindeerPrompt(
@@ -9384,7 +9814,9 @@ uniform float uWhipZ;`
               );
             }
           }
+          }
         } else {
+          telescope.setHighlight(false, totalElapsed);
           hitchStation.setHighlight(false, totalElapsed);
           lastMountedActor = null;
           mountedCueGraceTimer = 0;
@@ -9572,6 +10004,8 @@ uniform float uWhipZ;`
           firstPerson.setKey(code, down);
         },
         setFirstPersonMoveStick: (x, y) => {
+          teleStickX = THREE.MathUtils.clamp(x, -1, 1);
+          teleStickY = THREE.MathUtils.clamp(y, -1, 1);
           firstPerson.setMoveStick(x, y);
         },
         triggerFirstPersonJump: () => {
@@ -9589,6 +10023,19 @@ uniform float uWhipZ;`
         dismissElfTip: () => {
           dismissElfTip();
         },
+        exitTelescope: () => {
+          exitTelescope(false);
+        },
+        adjustTelescopeZoom: (delta) => {
+          if (teleActive) {
+            setTelescopeZoomLevel(teleTargetZoom + delta);
+          }
+        },
+        setTelescopeZoom: (zoom) => {
+          if (teleActive) {
+            setTelescopeZoomLevel(zoom);
+          }
+        },
         shakeGlobe: (impulse = 1.05) => {
           triggerGlobeShake(impulse);
         },
@@ -9603,6 +10050,8 @@ uniform float uWhipZ;`
           }
           const prevTargetMode = activeTargetCameraMode;
           activeTargetCameraMode = mode;
+
+          exitTelescope(true);
 
           const nextFp = mode === 'firstPerson';
           if (nextFp !== (prevTargetMode === 'firstPerson') && giftRevealRig.isActive()) {
@@ -9620,6 +10069,7 @@ uniform float uWhipZ;`
           firstPerson.setActive(false);
           controls.enabled = false;
           isDraggingLook = false;
+          teleDragging = false;
           isDragShaking = false;
 
           snowGlobe.glassDome.getWorldPosition(_globeWorldCenter);
@@ -9875,8 +10325,10 @@ uniform float uWhipZ;`
         setUiBlocked: (blocked) => {
           uiBlockedRef.current = blocked;
           if (blocked) {
+            teleKeysDown.clear();
             firstPerson.clearKeys();
             isDraggingLook = false;
+            teleDragging = false;
             controls.enabled = false;
             if (document.pointerLockElement === renderer.domElement) {
               document.exitPointerLock?.();
@@ -9975,6 +10427,7 @@ uniform float uWhipZ;`
         controls.removeEventListener('start', handleControlsStart);
         controls.dispose();
         renderer.domElement.removeEventListener('pointerdown', onPointerDown);
+        renderer.domElement.removeEventListener('wheel', onWheel);
         window.removeEventListener('pointermove', onPointerMove);
         window.removeEventListener('pointerup', onPointerUp);
         window.removeEventListener('pointercancel', onPointerUp);
@@ -9997,6 +10450,9 @@ uniform float uWhipZ;`
         roletaAudio.stopAmbient();
         auroraSky.dispose();
         snowGlobe.dispose();
+        telescope.dispose();
+        telescopeZoomFx.dispose();
+        littlePrincePlanet.dispose();
         villageHouses.forEach((h) => h.dispose());
         sign.dispose();
         hitchStation.dispose();

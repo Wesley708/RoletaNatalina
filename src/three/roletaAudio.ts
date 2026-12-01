@@ -2259,6 +2259,150 @@ class RoletaAudioEngine {
     });
   }
 
+  public playTelescopeZoom(zoomIn: boolean, zoomNorm = 0.5) {
+    const ctx = this.ensureContext();
+    if (!ctx || this.muted || ctx.state !== 'running') return;
+
+    const now = ctx.currentTime;
+    const out = this.getOutputBus(ctx);
+    const clampedNorm = Math.max(0, Math.min(1, zoomNorm));
+
+    // Subtle brass focus-ring micro click
+    const click = ctx.createBufferSource();
+    click.buffer = this.getNoiseBuffer(ctx);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1950 + clampedNorm * 650, now);
+    bp.Q.value = 3.2;
+    const cGain = ctx.createGain();
+    cGain.gain.setValueAtTime(0.001, now);
+    cGain.gain.linearRampToValueAtTime(0.038, now + 0.006);
+    cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.036);
+    click.connect(bp);
+    bp.connect(cGain);
+    cGain.connect(out);
+    click.start(now, Math.random() * 0.25, 0.045);
+
+    // Delicate optical celestial chime gliding with zoom direction
+    const baseFreq = zoomIn ? 660 + clampedNorm * 420 : 940 - (1 - clampedNorm) * 340;
+    const endFreq = zoomIn ? baseFreq * 1.24 : baseFreq * 0.80;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(baseFreq, now);
+    osc.frequency.exponentialRampToValueAtTime(endFreq, now + 0.13);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.032, now + 0.014);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+    osc.connect(g);
+    g.connect(out);
+    osc.start(now);
+    osc.stop(now + 0.17);
+  }
+
+  public playBenchSit(sitDown: boolean) {
+    const ctx = this.ensureContext();
+    if (!ctx || this.muted || ctx.state !== 'running') return;
+
+    const now = ctx.currentTime;
+    const out = this.getOutputBus(ctx);
+
+    // Soft snow-dusted wool cushion settle / cloth rustle
+    const dur = sitDown ? 0.17 : 0.13;
+    const rustle = ctx.createBufferSource();
+    rustle.buffer = this.getNoiseBuffer(ctx);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(sitDown ? 680 : 940, now);
+    lp.frequency.exponentialRampToValueAtTime(sitDown ? 260 : 520, now + dur);
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.001, now);
+    nGain.gain.linearRampToValueAtTime(sitDown ? 0.065 : 0.048, now + 0.022);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    rustle.connect(lp);
+    lp.connect(nGain);
+    nGain.connect(out);
+    rustle.start(now, Math.random() * 0.25, dur + 0.02);
+
+    // Subtle warm timber creak / settle thud
+    const osc = ctx.createOscillator();
+    const tGain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(sitDown ? 155 : 138, now + 0.01);
+    osc.frequency.exponentialRampToValueAtTime(sitDown ? 92 : 225, now + (sitDown ? 0.14 : 0.1));
+    tGain.gain.setValueAtTime(0.001, now + 0.01);
+    tGain.gain.linearRampToValueAtTime(sitDown ? 0.052 : 0.036, now + 0.025);
+    tGain.gain.exponentialRampToValueAtTime(0.001, now + (sitDown ? 0.15 : 0.11));
+    osc.connect(tGain);
+    tGain.connect(out);
+    osc.start(now + 0.01);
+    osc.stop(now + 0.17);
+  }
+
+  public playCampfireWarm(start: boolean) {
+    const ctx = this.ensureContext();
+    if (!ctx || this.muted || ctx.state !== 'running') return;
+
+    const now = ctx.currentTime;
+    const out = this.getOutputBus(ctx);
+
+    // Warm hearth whoosh + crackling embers
+    const dur = start ? 0.34 : 0.2;
+    const noise = ctx.createBufferSource();
+    noise.buffer = this.getNoiseBuffer(ctx);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(start ? 420 : 680, now);
+    bp.frequency.exponentialRampToValueAtTime(start ? 920 : 340, now + dur);
+    bp.Q.value = 1.1;
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.001, now);
+    nGain.gain.linearRampToValueAtTime(start ? 0.075 : 0.045, now + 0.05);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    noise.connect(bp);
+    bp.connect(nGain);
+    nGain.connect(out);
+    noise.start(now, Math.random() * 0.2, dur + 0.03);
+
+    if (start) {
+      // Cozy dual hearth crackle pops
+      for (let i = 0; i < 2; i++) {
+        const pt = now + 0.06 + i * 0.095;
+        const pop = ctx.createBufferSource();
+        pop.buffer = this.getNoiseBuffer(ctx);
+        const hbp = ctx.createBiquadFilter();
+        hbp.type = 'bandpass';
+        hbp.frequency.setValueAtTime(1950 + i * 480, pt);
+        hbp.Q.value = 2.6;
+        const pGain = ctx.createGain();
+        pGain.gain.setValueAtTime(0.001, pt);
+        pGain.gain.linearRampToValueAtTime(0.042, pt + 0.005);
+        pGain.gain.exponentialRampToValueAtTime(0.001, pt + 0.045);
+        pop.connect(hbp);
+        hbp.connect(pGain);
+        pGain.connect(out);
+        pop.start(pt, Math.random() * 0.3, 0.055);
+      }
+
+      // Soft comforting golden hearth tone (C5 -> G5)
+      const notes = [523.25, 783.99];
+      notes.forEach((freq, idx) => {
+        const t0 = now + idx * 0.085;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t0);
+        g.gain.setValueAtTime(0.001, t0);
+        g.gain.linearRampToValueAtTime(0.03, t0 + 0.025);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.32);
+        osc.connect(g);
+        g.connect(out);
+        osc.start(t0);
+        osc.stop(t0 + 0.34);
+      });
+    }
+  }
+
   public playUiClick() {
     const ctx = this.ensureContext();
     if (!ctx) return;

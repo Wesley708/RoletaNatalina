@@ -126,20 +126,25 @@ const SKY_DOME_FRAG = /* glsl */ `
     float absElev = abs(dir.y);
     float elev = clamp(dir.y, -1.0, 1.0);
 
-    // Pure, deep, crystalline 360-degree polar night gradient
-    vec3 lowSky    = vec3(0.0055, 0.016, 0.035);  // Deep polar indigo along horizon band
-    vec3 midSky    = vec3(0.0028, 0.0085, 0.020); // Midnight sapphire
-    vec3 zenithSky = vec3(0.0008, 0.0020, 0.0065); // Velvet space black-blue
+    // Pure, deep, crystalline 360-degree polar night gradient matching naked-eye polar sky
+    vec3 lowSky    = vec3(0.0085, 0.025, 0.052);  // Deep polar indigo-teal along horizon band
+    vec3 midSky    = vec3(0.0048, 0.015, 0.034);  // Midnight sapphire
+    vec3 zenithSky = vec3(0.0022, 0.0072, 0.019); // Deep velvet twilight blue (never flat black)
 
     vec3 skyCol = mix(uHorizonColor, lowSky, smoothstep(0.0, 0.16, absElev));
     skyCol = mix(skyCol, midSky, smoothstep(0.12, 0.45, absElev));
     skyCol = mix(skyCol, zenithSky, smoothstep(0.40, 0.88, absElev));
 
-    // Luminous polar auroral bloom backlighting the northern sky (softly heightened on shake)
-    float northGlow = smoothstep(-0.35, 0.85, -dir.z) * exp(-pow((elev - 0.14) * 4.2, 2.0));
-    skyCol += vec3(0.008, 0.036, 0.034) * northGlow * (1.0 + uSurge * 0.72);
-    float crownGlow = smoothstep(-0.25, 0.85, -dir.z) * exp(-pow((elev - 0.30) * 4.6, 2.0));
-    skyCol += vec3(0.016, 0.010, 0.036) * crownGlow * (1.0 + uSurge * 0.86);
+    // Luminous polar auroral bloom backlighting the northern & northeastern sky
+    float northGlow = smoothstep(-0.42, 0.85, -dir.z) * exp(-pow((elev - 0.19) * 3.1, 2.0));
+    skyCol += vec3(0.009, 0.042, 0.040) * northGlow * (1.0 + uSurge * 0.72);
+    float crownGlow = smoothstep(-0.35, 0.85, -dir.z) * exp(-pow((elev - 0.36) * 3.2, 2.0));
+    skyCol += vec3(0.016, 0.014, 0.040) * crownGlow * (1.0 + uSurge * 0.86);
+
+    // Gentle high-altitude emerald-cyan-violet auroral veil across the mid-polar dome
+    float veilWave = 0.5 + 0.5 * sin(dir.x * 4.2 - dir.z * 3.1 + uTime * 0.22);
+    float midVeil = smoothstep(-0.2, 0.7, -dir.z + dir.x * 0.45) * exp(-pow((elev - 0.42) * 3.2, 2.0));
+    skyCol += mix(vec3(0.004, 0.024, 0.028), vec3(0.014, 0.012, 0.034), veilWave) * midVeil;
 
     // Colorful wrap-around auroral shimmer during globe shake surge (~40% softer glow)
     if (uSurge > 0.005) {
@@ -151,11 +156,11 @@ const SKY_DOME_FRAG = /* glsl */ `
       skyCol += surgeGlow * domeAura * (uSurge * 0.55);
     }
 
-    // Celestial stardust river (Milky Way) wrapping seamlessly around the full sphere
-    vec3 milkyNormal = normalize(vec3(0.48, 0.62, -0.62));
+    // Celestial stardust river (Milky Way) sweeping naturally across polar & B-612 sky
+    vec3 milkyNormal = normalize(vec3(-0.52, 0.78, -0.35));
     float galacticDist = abs(dot(dir, milkyNormal));
-    float galacticBand = exp(-pow(galacticDist * 3.8, 2.0)) * smoothstep(0.03, 0.32, absElev + 0.12);
-    skyCol += vec3(0.0038, 0.0080, 0.017) * galacticBand;
+    float galacticBand = exp(-pow(galacticDist * 3.2, 2.0)) * smoothstep(0.02, 0.30, absElev + 0.14);
+    skyCol += vec3(0.006, 0.014, 0.028) * galacticBand;
 
     gl_FragColor = vec4(skyCol, 1.0);
     #include <tonemapping_fragment>
@@ -464,7 +469,7 @@ export function createAuroraSky(
   const materials: THREE.Material[] = [];
 
   // ==================== 1. NIGHT SKY DOME ====================
-  const skyGeo = new THREE.SphereGeometry(178, isLow ? 20 : 32, isLow ? 12 : 20);
+  const skyGeo = new THREE.SphereGeometry(240, isLow ? 20 : 32, isLow ? 12 : 20);
   geometries.push(skyGeo);
 
   const skyMat = new THREE.ShaderMaterial({
@@ -487,8 +492,8 @@ export function createAuroraSky(
   group.add(skyMesh);
 
   // ==================== 2. CRISP, SHIMMERING 360° STARFIELD ====================
-  const STAR_RADIUS = 166.0;
-  const starCount = isLow ? 1200 : 3100;
+  const STAR_RADIUS = 225.0;
+  const starCount = isLow ? 1650 : 4200;
 
   const starPositions = new Float32Array(starCount * 3);
   const starSizes = new Float32Array(starCount);
@@ -625,6 +630,23 @@ export function createAuroraSky(
     );
   });
 
+  // --- E2. Deep-Field Pinpoint Stars framing the North-East Milky Way & Asteroid B-612 ---
+  const deepFieldCount = isLow ? 110 : 280;
+  for (let d = 0; d < deepFieldCount; d++) {
+    const lat = 0.26 + Math.random() * 0.52;
+    const az = 1.72 + Math.random() * 0.82;
+    const sz = 2.0 + Math.pow(Math.random(), 1.8) * 5.2;
+    const isMajor = sz > 5.8 ? 0.5 : 0.0;
+    const colRoll = Math.random();
+    const col: [number, number, number] =
+      colRoll < 0.62
+        ? [0.92, 0.97, 1.0]
+        : colRoll < 0.88
+          ? [1.0, 0.99, 0.94]
+          : [1.0, 0.91, 0.74];
+    addStar(lat, az, sz, col, 1.2 + Math.random() * 2.6, Math.random() * Math.PI * 2, isMajor, 0.48);
+  }
+
   // --- F. Full-Sphere Semi-Random Starfield (both upper polar sky and lower cosmos) ---
   const remaining = starCount - starIdx;
   for (let i = 0; i < remaining; i++) {
@@ -757,17 +779,17 @@ export function createAuroraSky(
       segsU: isLow ? 96 : 200,
       segsV: isLow ? 16 : 32,
     },
-    // 2. Secondary Upper Layered Curtain (Offset waves & delicate violet-magenta crown pillars)
+    // 2. Secondary Upper Layered Curtain (Higher crown & wider NE sweep into the telescope sky)
     {
-      controlPoints: buildUndulatingArcPoints(71.0, 107.0, 1.70, 23, 5.0, 6.4, 9.5, 2.9, 2.35),
-      baseY: 16.8,
-      archBoostY: 11.0,
+      controlPoints: buildUndulatingArcPoints(71.0, 107.0, 1.92, 23, 5.0, 6.4, 9.5, 2.9, 2.35),
+      baseY: 19.5,
+      archBoostY: 16.0,
       baseWaveAmp: 3.4,
-      height: 32.0,
-      archBoost: 6.0,
+      height: 38.0,
+      archBoost: 8.5,
       speed: 0.34,
       phase: 2.35,
-      intensity: 0.24,
+      intensity: 0.25,
       rayScale: 62.0,
       paletteShift: 1.85,
       violetBias: 0.78,
